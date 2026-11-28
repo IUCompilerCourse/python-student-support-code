@@ -11,11 +11,16 @@ from utils import *
 
 from convert_x86 import convert_program
 from parser_x86 import x86_parser, x86_parser_instrs
+from x86_ast import X86Program, X86ProgramDefs
 
 
 def interp_x86(program, check_regs = False):
-    x86_program = convert_program(program)
     emu = X86Emulator(logging=False, check_regs=check_regs)
+    if isinstance(program, X86ProgramDefs):
+        # before prelude_and_conclusion: run the functions' blocks together
+        emu.functions = {d.name: getattr(d, 'num_root_spills', 0) for d in program.defs}
+        program = X86Program({l: ss for d in program.defs for (l, ss) in d.body.items()})
+    x86_program = convert_program(program)
     x86_output = emu.eval_program(x86_program, getattr(program, 'num_root_spills', 0))
     for s in x86_output:
         print(s, end='')
@@ -42,6 +47,9 @@ class X86Emulator:
         for r,v in zip(self.callee_saves, self.initial_callee_save_values):
             self.registers[r] = v
         self.global_vals = {}
+        # function name -> num_root_spills, for programs that are lists of
+        # functions without their prelude and conclusion
+        self.functions = {}
 
     def log(self, s):
         if self.logging:
@@ -67,6 +75,24 @@ class X86Emulator:
             'fromspace_end': fromspace_begin + heap_size
         }
 
+    # Stack space given to each call of a function without a prelude
+    frame_size = 8 * 1024
+
+    def call_function(self, f, blocks, output):
+        # Do the work of f's (missing) prelude and conclusion: give the call
+        # its own variables, stack frame and root-stack slots, and restore
+        # the callee-saved registers when it returns.
+        saved = {r: self.registers[r] for r in self.callee_saves + ['r15']}
+        saved_variables = self.variables
+        self.variables = defaultdict(lambda: None)
+        self.registers['rsp'] -= 8  # the return address
+        self.registers['rbp'] = self.registers['rsp']
+        self.registers['rsp'] -= self.frame_size
+        self.registers['r15'] += 8 * self.functions[f]
+        self.eval_instrs(blocks[f + '_start'], blocks, output)
+        self.registers.update(saved)
+        self.variables = saved_variables
+
     def eval_program(self, p, num_root_spills=0):
         assert p.data == 'prog'
         blocks = {}
@@ -82,17 +108,24 @@ class X86Emulator:
 
         self.log('========== STARTING EXECUTION ==============================')
 
-        # start evaluating at "main" or at "start"
+        # start evaluating at "main", or at "start" or the function main
+        # before prelude_and_conclusion
         if 'main' in blocks.keys():
             self.eval_instrs(blocks['main'], blocks,
                              output)
-        elif 'start' in blocks.keys():
-            # A program before prelude_and_conclusion: set up the heap and
-            # root stack as main would, like the Racket emulator does.
+        else:
+            # Set up the heap and root stack as main would, like the Racket
+            # emulator does.
             self.initialize(2 ** 16, 2 ** 16)
-            self.registers['r15'] = self.global_vals['rootstack_begin'] + 8 * num_root_spills
-            self.eval_instrs(blocks['start'], blocks,
-                             output)
+            self.registers['r15'] = self.global_vals['rootstack_begin']
+            if self.functions:
+                for f in self.functions:
+                    self.global_vals[f] = FunPointer(f)
+                self.call_function('main', blocks, output)
+            elif 'start' in blocks.keys():
+                self.registers['r15'] += 8 * num_root_spills
+                self.eval_instrs(blocks['start'], blocks,
+                                 output)
 
 
         self.log('FINAL STATE:')
@@ -351,7 +384,7 @@ class X86Emulator:
                 if perform_jump:
                     if target in blocks.keys():
                         self.eval_instrs(blocks[target], blocks, output)
-                    elif target == 'conclusion':
+                    elif target.endswith('conclusion'):  # before prelude_and_conclusion
                         return
                     else:
                         raise Exception('jump to invalid target ' + target)
@@ -465,9 +498,19 @@ class X86Emulator:
                 v = self.eval_arg(instr.children[0])
                 assert isinstance(v, FunPointer)
                 target = v.fun_name
-                self.registers['rsp'] = self.registers['rsp'] - 8
-                self.eval_instrs(blocks[target], blocks, output)
-                self.registers['rsp'] = self.registers['rsp'] + 8
+                if target in self.functions:
+                    self.call_function(target, blocks, output)
+                else:
+                    self.registers['rsp'] = self.registers['rsp'] - 8
+                    self.eval_instrs(blocks[target], blocks, output)
+                    self.registers['rsp'] = self.registers['rsp'] + 8
+
+            elif instr.data == 'tail_jmp':  # before prelude_and_conclusion
+                v = self.eval_arg(instr.children[0])
+                assert isinstance(v, FunPointer)
+                # emulated as a call followed by a return
+                self.call_function(v.fun_name, blocks, output)
+                return
 
             elif instr.data == 'indirect_jmp':
                 v = self.eval_arg(instr.children[0])
