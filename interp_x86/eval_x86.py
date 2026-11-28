@@ -93,6 +93,75 @@ class X86Emulator:
         self.registers.update(saved)
         self.variables = saved_variables
 
+    def call(self, f, blocks, output):
+        if f in self.functions:
+            self.call_function(f, blocks, output)
+        else:
+            self.registers['rsp'] -= 8  # simulate push of RA
+            self.eval_instrs(blocks[f], blocks, output)
+            self.registers['rsp'] += 8  # and pop of RA
+
+    # The runtime functions for tuples, arrays and proxies, as in runtime.c
+
+    @staticmethod
+    def vec_length(tag):
+        if (tag >> 62) & 1:  # an array
+            return to_signed(tag << 2) >> 4
+        else:  # a tuple
+            return (tag & 126) >> 1
+
+    def is_proxy(self, vec):
+        return (self.memory[vec] >> 63) & 1 == 1
+
+    def apply_closure(self, clos, arg, blocks, output):
+        self.registers['rdi'] = clos
+        self.registers['rsi'] = arg
+        self.call(self.memory[clos + 8].fun_name, blocks, output)
+        return self.registers['rax']
+
+    # vecof says whether vec is an array (else a tuple). A proxy holds the
+    # proxied vector at offset 8 and the read and write closures at 16 and 24:
+    # one each for an array, a tuple of them for a tuple.
+    def proxy_closure(self, vec, offset, vecof, i):
+        clos = self.memory[vec + offset]
+        return clos if vecof else self.memory[clos + 8 * (i + 1)]
+
+    def proxy_ref(self, vec, i, vecof, blocks, output):
+        if self.is_proxy(vec):
+            val = self.proxy_ref(self.memory[vec + 8], i, vecof, blocks, output)
+            rd = self.proxy_closure(vec, 16, vecof, i)
+            return self.apply_closure(rd, val, blocks, output)
+        return self.memory[vec + 8 * (i + 1)]
+
+    def proxy_set(self, vec, i, arg, vecof, blocks, output):
+        while self.is_proxy(vec):
+            wr = self.proxy_closure(vec, 24, vecof, i)
+            arg = self.apply_closure(wr, arg, blocks, output)
+            vec = self.memory[vec + 8]
+        self.memory[vec + 8 * (i + 1)] = arg
+        return 0
+
+    def proxy_length(self, vec):
+        while self.is_proxy(vec):
+            vec = self.memory[vec + 8]
+        return self.vec_length(self.memory[vec])
+
+    def call_proxy_runtime(self, f, blocks, output):
+        # f is proxy_vector_op, proxy_vecof_op or proxy_vec_op, where op is
+        # ref, set or length. proxy_vec_op works on both tuples and arrays.
+        kind, op = f.rsplit('_', 1)
+        vec, i, arg = (self.registers[r] for r in ['rdi', 'rsi', 'rdx'])
+        if kind == 'proxy_vec':
+            vecof = (self.memory[vec] >> 62) & 1 == 1
+        else:
+            vecof = kind == 'proxy_vecof'
+        if op == 'ref':
+            return self.proxy_ref(vec, i, vecof, blocks, output)
+        elif op == 'set':
+            return self.proxy_set(vec, i, arg, vecof, blocks, output)
+        else:
+            return self.proxy_length(vec)
+
     def eval_program(self, p, num_root_spills=0):
         assert p.data == 'prog'
         blocks = {}
@@ -436,15 +505,20 @@ class X86Emulator:
 
 
                 elif target == 'get_vec_length':
-                    # the same tag decoding as get_vec_length in runtime.c
-                    tag = self.registers['rdi']
-                    if (tag >> 62) & 1:
-                        length = to_signed(tag << 2) >> 4
-                    else:
-                        length = (tag & 126) >> 1
+                    length = self.vec_length(self.registers['rdi'])
                     self.trash_caller_saves()
                     self.registers['rax'] = length
                     self.log(f'CALL TO get_vec_length: {length}')
+
+                elif target == 'exit':
+                    raise RuntimeError('the program called exit, as it does on a run-time error '
+                                       '(such as an index out of bounds or a failed cast)')
+
+                elif target.startswith('proxy_'):
+                    result = self.call_proxy_runtime(target, blocks, output)
+                    self.trash_caller_saves()
+                    self.registers['rax'] = result
+                    self.log(f'CALL TO {target}: {result}')
 
                 elif target == 'collect':
                     self.log(f'CALL TO collect: need {self.registers["rsi"]} bytes')
@@ -467,9 +541,7 @@ class X86Emulator:
                     self.trash_caller_saves()
 
                 else:
-                    self.registers['rsp'] = self.registers['rsp'] - 8  # simulate push of RA
-                    self.eval_instrs(blocks[target], blocks, output)
-                    self.registers['rsp'] = self.registers['rsp'] + 8  # and pop of RA
+                    self.call(target, blocks, output)
 
             elif instr.data == 'retq':
                 return
@@ -497,13 +569,7 @@ class X86Emulator:
             elif instr.data == 'indirect_callq':
                 v = self.eval_arg(instr.children[0])
                 assert isinstance(v, FunPointer)
-                target = v.fun_name
-                if target in self.functions:
-                    self.call_function(target, blocks, output)
-                else:
-                    self.registers['rsp'] = self.registers['rsp'] - 8
-                    self.eval_instrs(blocks[target], blocks, output)
-                    self.registers['rsp'] = self.registers['rsp'] + 8
+                self.call(v.fun_name, blocks, output)
 
             elif instr.data == 'tail_jmp':  # before prelude_and_conclusion
                 v = self.eval_arg(instr.children[0])
