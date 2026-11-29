@@ -351,247 +351,250 @@ class X86Emulator:
             raise RuntimeError(f'Unknown arg in store_arg: {a}')
 
     def eval_instrs(self, instrs, blocks, output):
-        for instr in instrs:
-            self.log(f'Evaluating instruction: {instr.pretty()}')
-            if instr.data == 'pushq':
-                a = instr.children[0]
-                self.registers['rsp'] = self.registers['rsp'] - 8
-                v = self.eval_arg(a)
-                self.memory[self.registers['rsp']] = v
+        # A jump continues with the target block in this loop, rather than
+        # recursing, so long-running loops do not use up the Python stack.
+        while True:
+            for instr in instrs:
+                self.log(f'Evaluating instruction: {instr.pretty()}')
+                if instr.data == 'pushq':
+                    a = instr.children[0]
+                    self.registers['rsp'] = self.registers['rsp'] - 8
+                    v = self.eval_arg(a)
+                    self.memory[self.registers['rsp']] = v
 
-            elif instr.data == 'popq':
-                a = instr.children[0]
-                v = self.memory[self.registers['rsp']]
-                self.registers['rsp'] = self.registers['rsp'] + 8
-                self.store_arg(a, v)
+                elif instr.data == 'popq':
+                    a = instr.children[0]
+                    v = self.memory[self.registers['rsp']]
+                    self.registers['rsp'] = self.registers['rsp'] + 8
+                    self.store_arg(a, v)
 
-            elif instr.data == 'movq':
-                a1, a2 = instr.children
-                v = self.eval_arg(a1)
-                self.store_arg(a2, v)
+                elif instr.data == 'movq':
+                    a1, a2 = instr.children
+                    v = self.eval_arg(a1)
+                    self.store_arg(a2, v)
 
-            elif instr.data == 'movzbq':
-                a1, a2 = instr.children
-                v = self.eval_arg(a1)
-                self.store_arg(a2, v)
+                elif instr.data == 'movzbq':
+                    a1, a2 = instr.children
+                    v = self.eval_arg(a1)
+                    self.store_arg(a2, v)
 
-            elif instr.data == 'addq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                v2 = self.eval_arg(a2)
-                self.store_arg(a2, add64(v1, v2))
+                elif instr.data == 'addq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    v2 = self.eval_arg(a2)
+                    self.store_arg(a2, add64(v1, v2))
 
-            elif instr.data == 'subq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                v2 = self.eval_arg(a2)
-                self.store_arg(a2, sub64(v2, v1))
+                elif instr.data == 'subq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    v2 = self.eval_arg(a2)
+                    self.store_arg(a2, sub64(v2, v1))
 
-            elif instr.data == 'imulq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                v2 = self.eval_arg(a2)
-                self.store_arg(a2, mul64(v1, v2))
+                elif instr.data == 'imulq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    v2 = self.eval_arg(a2)
+                    self.store_arg(a2, mul64(v1, v2))
 
-            elif instr.data == 'xorq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                v2 = self.eval_arg(a2)
-                self.store_arg(a2, xor64(v1, v2))
+                elif instr.data == 'xorq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    v2 = self.eval_arg(a2)
+                    self.store_arg(a2, xor64(v1, v2))
 
-            elif instr.data == 'andq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                v2 = self.eval_arg(a2)
-                self.store_arg(a2, and64(v1, v2))
+                elif instr.data == 'andq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    v2 = self.eval_arg(a2)
+                    self.store_arg(a2, and64(v1, v2))
 
-            elif instr.data == 'orq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                v2 = self.eval_arg(a2)
-                self.store_arg(a2, or64(v1, v2))
+                elif instr.data == 'orq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    v2 = self.eval_arg(a2)
+                    self.store_arg(a2, or64(v1, v2))
 
-            elif instr.data == 'sarq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                v2 = self.eval_arg(a2)
-                self.store_arg(a2, shiftra64(v2, v1))
+                elif instr.data == 'sarq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    v2 = self.eval_arg(a2)
+                    self.store_arg(a2, shiftra64(v2, v1))
 
-            elif instr.data == 'salq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                v2 = self.eval_arg(a2)
-                self.store_arg(a2, shiftl64(v2, v1))
+                elif instr.data == 'salq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    v2 = self.eval_arg(a2)
+                    self.store_arg(a2, shiftl64(v2, v1))
 
-            elif instr.data == 'negq':
-                a1 = instr.children[0]
-                v1 = self.eval_arg(a1)
-                self.store_arg(a1, neg64(v1))
+                elif instr.data == 'negq':
+                    a1 = instr.children[0]
+                    v1 = self.eval_arg(a1)
+                    self.store_arg(a1, neg64(v1))
 
-            elif instr.data in ['jmp', 'je', 'jne', 'jl', 'jle', 'jg', 'jge']:
-                target = str(instr.children[0])
-                perform_jump = False
+                elif instr.data in ['jmp', 'je', 'jne', 'jl', 'jle', 'jg', 'jge']:
+                    target = str(instr.children[0])
+                    perform_jump = False
 
-                if instr.data == 'jmp':
-                    perform_jump = True
-                elif instr.data == 'je' and self.registers['EFLAGS'] == 'e':
-                    perform_jump = True
-                elif instr.data == 'jne' \
-                     and self.registers['EFLAGS'] in ['g','l']:
-                    perform_jump = True
-                elif instr.data == 'jl' and self.registers['EFLAGS'] == 'l':
-                    perform_jump = True
-                elif instr.data == 'jle' \
-                     and self.registers['EFLAGS'] in ['l', 'e']:
-                    perform_jump = True
-                elif instr.data == 'jg' and self.registers['EFLAGS'] == 'g':
-                    perform_jump = True
-                elif instr.data == 'jge' \
-                     and self.registers['EFLAGS'] in ['g', 'e']:
-                    perform_jump = True
+                    if instr.data == 'jmp':
+                        perform_jump = True
+                    elif instr.data == 'je' and self.registers['EFLAGS'] == 'e':
+                        perform_jump = True
+                    elif instr.data == 'jne' \
+                         and self.registers['EFLAGS'] in ['g','l']:
+                        perform_jump = True
+                    elif instr.data == 'jl' and self.registers['EFLAGS'] == 'l':
+                        perform_jump = True
+                    elif instr.data == 'jle' \
+                         and self.registers['EFLAGS'] in ['l', 'e']:
+                        perform_jump = True
+                    elif instr.data == 'jg' and self.registers['EFLAGS'] == 'g':
+                        perform_jump = True
+                    elif instr.data == 'jge' \
+                         and self.registers['EFLAGS'] in ['g', 'e']:
+                        perform_jump = True
 
-                if perform_jump:
-                    if target in blocks.keys():
-                        self.eval_instrs(blocks[target], blocks, output)
-                    elif target.endswith('conclusion'):  # before prelude_and_conclusion
-                        return
+                    if perform_jump:
+                        if target in blocks.keys():
+                            instrs = blocks[target]
+                            break
+                        elif target.endswith('conclusion'):  # before prelude_and_conclusion
+                            return
+                        else:
+                            raise Exception('jump to invalid target ' + target)
+
+                elif instr.data in ['sete', 'setne', 'setl', 'setle', 'setg', 'setge']:
+                    a1 = instr.children[0]
+
+                    if instr.data == 'sete' and self.registers['EFLAGS'] == 'e':
+                        self.store_arg(a1, 1)
+                    elif instr.data == 'setne' and self.registers['EFLAGS'] != 'e':
+                        self.store_arg(a1, 1)
+                    elif instr.data == 'setl' and self.registers['EFLAGS'] == 'l':
+                        self.store_arg(a1, 1)
+                    elif instr.data == 'setle' \
+                         and self.registers['EFLAGS'] in ['l', 'e']:
+                        self.store_arg(a1, 1)
+                    elif instr.data == 'setg' and self.registers['EFLAGS'] == 'g':
+                        self.store_arg(a1, 1)
+                    elif instr.data == 'setge' \
+                         and self.registers['EFLAGS'] in ['g', 'e']:
+                        self.store_arg(a1, 1)
                     else:
-                        raise Exception('jump to invalid target ' + target)
-                    return # after jumping, toss continuation
+                        self.store_arg(a1, 0)
 
-            elif instr.data in ['sete', 'setne', 'setl', 'setle', 'setg', 'setge']:
-                a1 = instr.children[0]
 
-                if instr.data == 'sete' and self.registers['EFLAGS'] == 'e':
-                    self.store_arg(a1, 1)
-                elif instr.data == 'setne' and self.registers['EFLAGS'] != 'e':
-                    self.store_arg(a1, 1)
-                elif instr.data == 'setl' and self.registers['EFLAGS'] == 'l':
-                    self.store_arg(a1, 1)
-                elif instr.data == 'setle' \
-                     and self.registers['EFLAGS'] in ['l', 'e']:
-                    self.store_arg(a1, 1)
-                elif instr.data == 'setg' and self.registers['EFLAGS'] == 'g':
-                    self.store_arg(a1, 1)
-                elif instr.data == 'setge' \
-                     and self.registers['EFLAGS'] in ['g', 'e']:
-                    self.store_arg(a1, 1)
+                elif instr.data == 'callq':
+                    target = str(instr.children[0])
+                    if target == 'print_int':
+                        self.log(f'CALL TO print_int: {self.registers["rdi"]}')
+                        output.append(self.registers['rdi'])
+                        if self.logging:
+                            print(self.print_state())
+                        self.trash_caller_saves()                        
+
+                    elif target == 'read_int':
+                        self.trash_caller_saves()
+                        self.registers['rax'] = input_int()
+                        self.log(f'CALL TO read_int: {self.registers["rax"]}')
+                        if self.logging:
+                            print(self.print_state())
+
+                    elif target == 'initialize':
+                        self.log(f'CALL TO initialize: {self.registers["rdi"]}, {self.registers["rsi"]}')
+                        self.initialize(self.registers['rdi'], self.registers['rsi'])
+                        if self.logging:
+                            print(self.print_state())
+                        self.trash_caller_saves()                        
+
+
+                    elif target == 'get_vec_length':
+                        length = self.vec_length(self.registers['rdi'])
+                        self.trash_caller_saves()
+                        self.registers['rax'] = length
+                        self.log(f'CALL TO get_vec_length: {length}')
+
+                    elif target == 'exit':
+                        raise RuntimeError('the program called exit, as it does on a run-time error '
+                                           '(such as an index out of bounds or a failed cast)')
+
+                    elif target.startswith('proxy_'):
+                        result = self.call_proxy_runtime(target, blocks, output)
+                        self.trash_caller_saves()
+                        self.registers['rax'] = result
+                        self.log(f'CALL TO {target}: {result}')
+
+                    elif target == 'collect':
+                        self.log(f'CALL TO collect: need {self.registers["rsi"]} bytes')
+
+                        needed = self.registers["rsi"]
+                        fsb = self.global_vals['fromspace_begin']
+                        fse = self.global_vals['fromspace_end']
+
+                        current_space = fse - fsb
+
+                        new_space = current_space
+                        while new_space - current_space < needed:
+                            new_space = new_space * 2
+
+                        new_fse = fsb + new_space
+                        self.global_vals['fromspace_end'] = new_fse
+
+                        if self.logging:
+                            print(self.print_state())
+                        self.trash_caller_saves()
+
+                    else:
+                        self.call(target, blocks, output)
+
+                elif instr.data == 'retq':
+                    return
+
+                elif instr.data == 'cmpq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    v2 = self.eval_arg(a2)
+
+                    if v1 == v2:
+                        self.registers['EFLAGS'] = 'e'
+                    elif type(v1) == int and type(v2) == int and v2 < v1:
+                        self.registers['EFLAGS'] = 'l'
+                    elif type(v1) == int and type(v2) == int and v2 > v1:
+                        self.registers['EFLAGS'] = 'g'
+                    else:
+                        raise RuntimeError(f'failed comparison: {instr} {v1} {v2}')
+
+                elif instr.data == 'leaq':
+                    a1, a2 = instr.children
+                    v1 = self.eval_arg(a1)
+                    assert isinstance(v1, FunPointer)
+                    self.store_arg(a2, v1)
+
+                elif instr.data == 'indirect_callq':
+                    v = self.eval_arg(instr.children[0])
+                    assert isinstance(v, FunPointer)
+                    self.call(v.fun_name, blocks, output)
+
+                elif instr.data == 'tail_jmp':  # before prelude_and_conclusion
+                    v = self.eval_arg(instr.children[0])
+                    assert isinstance(v, FunPointer)
+                    # emulated as a call followed by a return
+                    self.call_function(v.fun_name, blocks, output)
+                    return
+
+                elif instr.data == 'indirect_jmp':
+                    v = self.eval_arg(instr.children[0])
+                    assert isinstance(v, FunPointer)
+                    target = v.fun_name
+                    instrs = blocks[target]
+                    break
+
                 else:
-                    self.store_arg(a1, 0)
+                    raise RuntimeError(f'Unknown instruction: {instr.data}')
 
-
-            elif instr.data == 'callq':
-                target = str(instr.children[0])
-                if target == 'print_int':
-                    self.log(f'CALL TO print_int: {self.registers["rdi"]}')
-                    output.append(self.registers['rdi'])
-                    if self.logging:
-                        print(self.print_state())
-                    self.trash_caller_saves()                        
-
-                elif target == 'read_int':
-                    self.trash_caller_saves()
-                    self.registers['rax'] = input_int()
-                    self.log(f'CALL TO read_int: {self.registers["rax"]}')
-                    if self.logging:
-                        print(self.print_state())
-
-                elif target == 'initialize':
-                    self.log(f'CALL TO initialize: {self.registers["rdi"]}, {self.registers["rsi"]}')
-                    self.initialize(self.registers['rdi'], self.registers['rsi'])
-                    if self.logging:
-                        print(self.print_state())
-                    self.trash_caller_saves()                        
-
-
-                elif target == 'get_vec_length':
-                    length = self.vec_length(self.registers['rdi'])
-                    self.trash_caller_saves()
-                    self.registers['rax'] = length
-                    self.log(f'CALL TO get_vec_length: {length}')
-
-                elif target == 'exit':
-                    raise RuntimeError('the program called exit, as it does on a run-time error '
-                                       '(such as an index out of bounds or a failed cast)')
-
-                elif target.startswith('proxy_'):
-                    result = self.call_proxy_runtime(target, blocks, output)
-                    self.trash_caller_saves()
-                    self.registers['rax'] = result
-                    self.log(f'CALL TO {target}: {result}')
-
-                elif target == 'collect':
-                    self.log(f'CALL TO collect: need {self.registers["rsi"]} bytes')
-
-                    needed = self.registers["rsi"]
-                    fsb = self.global_vals['fromspace_begin']
-                    fse = self.global_vals['fromspace_end']
-
-                    current_space = fse - fsb
-
-                    new_space = current_space
-                    while new_space - current_space < needed:
-                        new_space = new_space * 2
-
-                    new_fse = fsb + new_space
-                    self.global_vals['fromspace_end'] = new_fse
-
-                    if self.logging:
-                        print(self.print_state())
-                    self.trash_caller_saves()
-
-                else:
-                    self.call(target, blocks, output)
-
-            elif instr.data == 'retq':
-                return
-
-            elif instr.data == 'cmpq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                v2 = self.eval_arg(a2)
-
-                if v1 == v2:
-                    self.registers['EFLAGS'] = 'e'
-                elif type(v1) == int and type(v2) == int and v2 < v1:
-                    self.registers['EFLAGS'] = 'l'
-                elif type(v1) == int and type(v2) == int and v2 > v1:
-                    self.registers['EFLAGS'] = 'g'
-                else:
-                    raise RuntimeError(f'failed comparison: {instr} {v1} {v2}')
-
-            elif instr.data == 'leaq':
-                a1, a2 = instr.children
-                v1 = self.eval_arg(a1)
-                assert isinstance(v1, FunPointer)
-                self.store_arg(a2, v1)
-
-            elif instr.data == 'indirect_callq':
-                v = self.eval_arg(instr.children[0])
-                assert isinstance(v, FunPointer)
-                self.call(v.fun_name, blocks, output)
-
-            elif instr.data == 'tail_jmp':  # before prelude_and_conclusion
-                v = self.eval_arg(instr.children[0])
-                assert isinstance(v, FunPointer)
-                # emulated as a call followed by a return
-                self.call_function(v.fun_name, blocks, output)
-                return
-
-            elif instr.data == 'indirect_jmp':
-                v = self.eval_arg(instr.children[0])
-                assert isinstance(v, FunPointer)
-                target = v.fun_name
-                self.eval_instrs(blocks[target], blocks, output)
-                return # after jumping, toss continuation
-
+                if self.logging:
+                    print(self.print_state())
             else:
-                raise RuntimeError(f'Unknown instruction: {instr.data}')
-
-            if self.logging:
-                print(self.print_state())
-
-
+                return
 
 
 prog1 = """
