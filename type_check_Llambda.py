@@ -59,6 +59,7 @@ class TypeCheckLlambda(TypeCheckLfun):
         func_t = self.type_check_exp(func, env)
         match func_t:
           case FunctionType(params_t, return_t):
+            check_arity(len(args), params_t, e)
             for (arg, param_t) in zip(args, params_t):
                 self.check_exp(arg, param_t, env)
             return return_t
@@ -81,6 +82,7 @@ class TypeCheckLlambda(TypeCheckLfun):
           new_params = params
         match ty:
           case FunctionType(params_t, return_t):
+            check_arity(len(new_params), params_t, e)
             new_env = {x:t for (x,t) in env.items()}
             for (p,t) in zip(new_params, params_t):
                 new_env[p] = t
@@ -127,6 +129,7 @@ class TypeCheckLlambda(TypeCheckLfun):
         self.check_stmts(ss[1:], return_ty, env)
       case Assign([Subscript(tup, Constant(index), Store())], value):
         tup_t = self.type_check_exp(tup, env)
+        tup.has_type = tup_t
         match tup_t:
           case TupleType(ts):
             self.check_exp(value, ts[index], env)

@@ -33,7 +33,8 @@ class TypeCheckLgrad(TypeCheckLlambda):
         case (_, AnyType()):
           return True
         case (FunctionType(ps1, rt1), FunctionType(ps2, rt2)):
-          return all([self.consistent(p1, p2) for (p1,p2) in zip(ps1,ps2)]) \
+          return len(ps1) == len(ps2) \
+              and all([self.consistent(p1, p2) for (p1,p2) in zip(ps1,ps2)]) \
               and self.consistent(rt1, rt2)
         case (TupleType(ts1), TupleType(ts2)):
           return all([self.consistent(ty1, ty2) for (ty1,ty2) in zip(ts1,ts2)])
@@ -261,6 +262,7 @@ class TypeCheckLgrad(TypeCheckLlambda):
         func_t = self.type_check_exp(func, env)
         match func_t:
           case FunctionType(params_t, return_t):
+            check_arity(len(args), params_t, e)
             for (arg, param_t) in zip(args, params_t):
                 self.check_exp(arg, param_t, env)
             # for (arg_t, param_t) in zip(args_t, params_t):
@@ -289,6 +291,7 @@ class TypeCheckLgrad(TypeCheckLlambda):
         
         match ty:
           case FunctionType(params_t, return_t):
+            check_arity(len(new_params), params_t, e)
             new_env = {x:t for (x,t) in env.items()}
             for (p,t) in zip(new_params, params_t):
                 new_env[p] = t

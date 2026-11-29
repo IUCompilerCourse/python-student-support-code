@@ -121,6 +121,7 @@ class TypeCheckLgeneric(TypeCheckLlambda):
                 arg.has_type = self.type_check_exp(arg, env)
             arg_tys = [arg.has_type for arg in args]
             deduced = {}
+            check_arity(len(args), p_tys, e)
             for (p, a) in zip(p_tys, arg_tys):
                 self.match_types(p, a, deduced, e)
             return self.substitute_type(rt, deduced)
