@@ -12,6 +12,12 @@ class Function:
     def __repr__(self):
         return 'Function(' + self.name + ', ...)'
 
+# A return statement raises ReturnValue, and the enclosing call
+# (apply_fun) catches it, which skips the rest of the function body.
+class ReturnValue(Exception):
+    def __init__(self, value):
+        self.value = value
+
 class InterpLfun(InterpLarray):
 
   def apply_fun(self, fun, args, e):
@@ -20,7 +26,10 @@ class InterpLfun(InterpLarray):
           new_env = {x: v for (x,v) in env.items()}
           for (x,arg) in zip(xs, args):
               new_env[x] = arg
-          return self.interp_stmts(body, new_env)
+          try:
+              self.interp_stmts(body, new_env)
+          except ReturnValue as r:
+              return r.value
         case _:
           raise Exception('apply_fun: unexpected: ' + repr(fun))
     
@@ -37,19 +46,18 @@ class InterpLfun(InterpLarray):
       case _:
         return super().interp_exp(e, env)
 
-  def interp_stmt(self, s, env, cont):
+  def interp_stmt(self, s, env):
     match s:
       case Return(value):
-        return self.interp_exp(value, env)
+        raise ReturnValue(self.interp_exp(value, env))
       case FunctionDef(name, params, bod, dl, returns, comment):
         if isinstance(params, ast.arguments):
             ps = [p.arg for p in params.args]
         else:
             ps = [x for (x,t) in params]
         env[name] = Function(name, ps, bod, env)
-        return self.interp_stmts(cont, env)
       case _:
-        return super().interp_stmt(s, env, cont)
+        super().interp_stmt(s, env)
 
   def interp(self, p):
     match p:
