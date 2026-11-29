@@ -15,7 +15,16 @@ class TypeCheckLarray(TypeCheckLtup):
         self.check_type_equal(ty1, ty2, e)
       case _:
         super().check_type_equal(t1, t2, e)
-    
+
+  # Lists may not be compared with == or != (use is).
+  def check_comparable(self, t, e):
+    match t:
+      case ListType(ty):
+        raise Exception('error: cannot compare lists with == or != (use is) in '
+                        + repr(e))
+      case _:
+        super().check_comparable(t, e)
+
   def type_check_exp(self, e, env):
     match e:
       case ast.List(es, Load()):

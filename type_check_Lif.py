@@ -17,7 +17,12 @@ class TypeCheckLif(TypeCheckLvar):
         return t1
       case _:
         return t1
-  
+
+  # Whether values of type t may be compared with == and !=.
+  # Every type in Lif may; later languages exclude some types.
+  def check_comparable(self, t, e):
+    pass
+
   def type_check_exp(self, e, env):
     match e:
       case Constant(value) if isinstance(value, bool):
@@ -43,6 +48,7 @@ class TypeCheckLif(TypeCheckLvar):
       case Compare(left, [cmp], [right]) if isinstance(cmp, Eq) or isinstance(cmp, NotEq):
         l = self.type_check_exp(left, env)
         r = self.type_check_exp(right, env)
+        self.check_comparable(l, e)
         self.check_type_equal(l, r, e)
         return BoolType()
       case Compare(left, [cmp], [right]):
