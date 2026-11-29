@@ -94,7 +94,7 @@ class InterpLdyn(InterpLlambda):
         l = self.interp_exp(left, env)
         match self.untag(l, 'bool', e):
           case True:
-            return True
+            return self.tag(True)
           case False:
             return self.interp_exp(right, env)
       case Compare(left, [cmp], [right]):

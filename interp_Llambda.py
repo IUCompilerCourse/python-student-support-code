@@ -38,6 +38,10 @@ class InterpLlambda(InterpLfun):
       case FunRef(id, arity):
         return env[id]
       case Lambda(params, body):
+        # The type checker replaces params with a list of names, but an
+        # unchecked (e.g. dynamically typed) program still has ast.arguments.
+        if isinstance(params, ast.arguments):
+            params = [p.arg for p in params.args]
         return Function('lambda', params, [Return(body)], env)
       case UncheckedCast(exp, ty):
         return self.interp_exp(exp, env)

@@ -12,9 +12,10 @@ class TypeCheckCfun(TypeCheckCarray):
       case FunctionType(ps1, rt1):
         match t2:
           case FunctionType(ps2, rt2):
+            check_arity(len(ps1), ps2, e)
             for (p1,p2) in zip(ps1, ps2):
               self.check_type_equal(p1, p2, e)
-              self.check_type_equal(rt1, rt2, e)
+            self.check_type_equal(rt1, rt2, e)
           case _:
             raise Exception('error: ' + repr(t1) + ' != ' + repr(t2) \
                             + ' in ' + repr(e))
@@ -42,6 +43,7 @@ class TypeCheckCfun(TypeCheckCarray):
         args_t = [self.type_check_exp(arg, env) for arg in args]
         match func_t:
           case FunctionType(params_t, return_t):
+            check_arity(len(args), params_t, e)
             for (arg_t, param_t) in zip(args_t, params_t):
                 self.check_type_equal(param_t, arg_t, e)
             return return_t

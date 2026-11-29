@@ -1,5 +1,6 @@
 import os
 import sys
+import traceback
 from sys import platform
 import ast
 from ast import *
@@ -1111,6 +1112,13 @@ def xor64(x,y):
 def is_int64(x) -> bool:
     return isinstance(x,int) and (x >= min_int64 and x <= max_int64)
 
+# For the type checkers: n arguments (or parameters) must match the
+# parameter types params_t of a function type.
+def check_arity(n, params_t, e):
+    if n != len(params_t):
+        raise Exception('error: expected ' + str(len(params_t))
+                        + ' arguments, not ' + str(n) + ', in ' + repr(e))
+
 def input_int() -> int:
     # entering illegal characters may cause exception,
     # but we won't worry about that
@@ -1224,6 +1232,10 @@ def compile_and_test(compiler, compiler_name,
     # the source type checker, as in the Racket support code.
     if os.path.isfile(program_root + '.tyerr'):
         test_name = os.path.basename(program_root)
+        if 'source' not in type_check_dict.keys():
+            print('compiler ' + compiler_name + ' skipped test ' + test_name
+                  + ' (no source type checker)')
+            return (0, 0, 1)
         try:
             type_check_dict['source'](program)
         except Exception as e:
@@ -1238,6 +1250,11 @@ def compile_and_test(compiler, compiler_name,
         trace('\n# type checking source program\n')
         type_check_dict['source'](program)
 
+    if 'source' in interp_dict.keys():
+        total_passes += 1
+        successful_passes += \
+            test_pass('source', interp_dict, program_root, program,
+                      compiler_name)
 
     passname = 'partial_eval'
     if hasattr(compiler, passname):
@@ -1642,12 +1659,21 @@ def compile(compiler, compiler_name, type_check_L, type_check_C,
 # C intermediate language, run all the passes in the compiler,
 # checking that the resulting programs produce output that matches the
 # golden file.
+#
+# An exception raised while compiling or checking the test is reported
+# and counts as a failed test, so that the remaining tests still run.
 def run_one_test(test, lang, compiler, compiler_name,
                  type_check_dict, interp_dict):
-#    test_root = os.path.splitext(test)[0]
-#    test_name = os.path.basename(test_root)
-    return compile_and_test(compiler, compiler_name, type_check_dict,
-                            interp_dict, test)
+    stdin, stdout = sys.stdin, sys.stdout
+    try:
+        return compile_and_test(compiler, compiler_name, type_check_dict,
+                                interp_dict, test)
+    except Exception:
+        sys.stdin, sys.stdout = stdin, stdout  # test_pass may have redirected them
+        print('compiler ' + compiler_name + ' raised an exception on test '
+              + test + ':')
+        traceback.print_exc(file=sys.stdout)
+        return (0, 0, 0)
 
 
 # Given the name of a language, a compiler, the compiler's name, a
@@ -1663,7 +1689,7 @@ def run_tests(lang, compiler, compiler_name, type_check_dict, interp_dict):
         raise Exception('missing directory for test programs: ' \
                         + directory)
     for (dirpath, dirnames, filenames) in os.walk(directory):
-        tests = filter(is_python_extension, filenames)
+        tests = sorted(filter(is_python_extension, filenames))
         tests = [dirpath + t for t in tests]
         break
     # Compile and run each test program, comparing output to the golden file.
