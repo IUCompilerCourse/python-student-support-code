@@ -11,25 +11,26 @@ class InterpCif(InterpLif):
         self.blocks = blocks
         self.interp_stmts(blocks['start'], env)
 
+  # Run a block, then the blocks it jumps to, until a tail that is not a jump.
   def interp_stmts(self, ss, env):
-    match ss:
-      case [t]:
-        return self.interp_tail(t, env)
-      case [s, *ss]:
-        self.interp_stmt(s, env, [])
-        return self.interp_stmts(ss, env)
+    while True:
+      for s in ss[:-1]:
+        self.interp_stmt(s, env)
+      match ss[-1]:
+        case Goto(label):
+          ss = self.blocks[label]
+        case If(test, [Goto(thn)], [Goto(els)]):
+          match self.interp_exp(test, env):
+            case True:
+              ss = self.blocks[thn]
+            case False:
+              ss = self.blocks[els]
+        case t:
+          return self.interp_tail(t, env)
 
   def interp_tail(self, s, env):
     match s:
       case Return(value):
         return self.interp_exp(value, env)
-      case Goto(label):
-        return self.interp_stmts(self.blocks[label], env)
-      case If(test, [Goto(thn)], [Goto(els)]):
-        match self.interp_exp(test, env):
-          case True:
-            return self.interp_stmts(self.blocks[thn], env)
-          case False:
-            return self.interp_stmts(self.blocks[els], env)
       case _:
         raise Exception('interp_tail: unexpected ' + repr(s))
