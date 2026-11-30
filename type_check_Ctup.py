@@ -9,7 +9,7 @@ class TypeCheckCtup(TypeCheckCwhile):
     match t1:
       case TupleType(ts1):
         match t2:
-          case TupleType(ts2):
+          case TupleType(ts2) if len(ts1) == len(ts2):
             for (ty1, ty2) in zip(ts1,ts2):
               self.check_type_equal(ty1, ty2, e)
           case Bottom():
