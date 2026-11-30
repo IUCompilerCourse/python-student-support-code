@@ -61,8 +61,9 @@ class X86Emulator:
             for r in caller_saves:
                 self.registers[r] = Bogus()
 
+    # Run x86 assembly given as text, such as the contents of a .s file.
     def parse_and_eval_program(self, s):
-        p = x86_parser.parse(s)
+        return self.eval_program(x86_parser.parse(s))
 
     def initialize(self, rootstack_size, heap_size):
         rs_begin = 2000
@@ -294,11 +295,8 @@ class X86Emulator:
                return to_signed(v)
            else: 
                raise Exception('eval_imm: invalid immediate:', v)
-             
-        # if e.data == 'int_a':
-        #     return int(e.children[0])
-        # elif e.data == 'neg_a':
-        #     return -self.eval_imm(e.children[0])
+        elif e.data == 'neg_a':  # from the parser, e.g. -8 in -8(%rbp)
+            return -self.eval_imm(e.children[0])
         else:
             raise Exception('eval_imm: unknown immediate:', e)
 
@@ -724,8 +722,10 @@ instrs = ['movq $1, %rax',
 
 if __name__ == "__main__":
     for prog in prog1, prog2, prog3, prog4, prog5:
-        emu = X86Emulator(logging=True)
-        emu.eval_program(prog)
+        emu = X86Emulator(logging=False)
+        output = emu.parse_and_eval_program(prog)
+        assert output == [42], output
+    print('all programs printed 42')
 
     emu = X86Emulator(logging=False)
     for i in instrs:
