@@ -39,7 +39,7 @@ x86_parser = Lark(r"""
          |  ".align" NUMBER
          | CNAME ":" (instr)*
 
-    ?arg: "$" atom -> int_a
+    ?arg: "$" atom
         | "%" reg -> reg_a
         | "#" CNAME -> var_a
         | "(" "%" reg ")" -> direct_mem_a
@@ -96,7 +96,7 @@ x86_parser_instrs = Lark(r"""
 
     instrs: instr*
 
-    ?arg: "$" atom -> int_a
+    ?arg: "$" atom
         | "%" reg -> reg_a
         | "#" CNAME -> var_a
         | "(" "%" reg ")" -> direct_mem_a
