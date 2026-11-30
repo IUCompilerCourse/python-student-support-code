@@ -37,7 +37,8 @@ class TypeCheckLgrad(TypeCheckLlambda):
               and all([self.consistent(p1, p2) for (p1,p2) in zip(ps1,ps2)]) \
               and self.consistent(rt1, rt2)
         case (TupleType(ts1), TupleType(ts2)):
-          return all([self.consistent(ty1, ty2) for (ty1,ty2) in zip(ts1,ts2)])
+          return len(ts1) == len(ts2) \
+              and all([self.consistent(ty1, ty2) for (ty1,ty2) in zip(ts1,ts2)])
         case (ListType(ty1), ListType(ty2)):
           return self.consistent(ty1, ty2)
         case (_, _):

@@ -9,13 +9,16 @@ import typing
 
 class TypeCheckLlambda(TypeCheckLfun):
 
+  # The type of a closure, erasing the type of its free variables
+  # (the first parameter) to bottom, which is equal to every type,
+  # so that closures with different free variables have the same type.
   # Example:
   # given: Callable[[tuple[bottom,tuple[int]], int], int]
-  # output: tuple[Callable[[tuple[],int], int]]:
+  # output: tuple[Callable[[bottom,int], int]]:
   def closure_type(self, fun_ty):
     match fun_ty:
       case FunctionType(params, rt):
-        return TupleType([FunctionType([TupleType([])] + params[1:], rt)])
+        return TupleType([FunctionType([Bottom()] + params[1:], rt)])
       case _:
         raise Exception('erase_closure_type expected function type, not '
                         + str(fun_ty))
