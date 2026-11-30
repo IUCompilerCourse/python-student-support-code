@@ -19,7 +19,16 @@ class TypeCheckLtup(TypeCheckLwhile):
                       + ' in ' + repr(e))
       case _:
         super().check_type_equal(t1, t2, e)
-  
+
+  # Tuples may not be compared with == or != (use is).
+  def check_comparable(self, t, e):
+    match t:
+      case TupleType(ts):
+        raise Exception('error: cannot compare tuples with == or != (use is) in '
+                        + repr(e))
+      case _:
+        super().check_comparable(t, e)
+
   def type_check_exp(self, e, env):
     match e:
       case Compare(left, [cmp], [right]) if isinstance(cmp, Is):
