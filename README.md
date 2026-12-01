@@ -16,13 +16,28 @@ compile the runtime:
    gcc -c -g -std=c99 -arch x86_64 runtime.c
 ```
 
+# Choosing the architecture
+
+The test harness in `utils.py` reads the variable `arch` in your
+`compiler.py`. If it is missing, the harness uses `'x86'`. The values
+`'riscv'` and `'arm'` are reserved for the RISC-V and ARM back ends that
+are in progress.
+
+The assembly syntax tree is shared by all architectures (`asm_ast.py`;
+`x86_ast.py` adds the x86-only `ByteReg`, and is still the module to import).
+Each architecture has a printer (`x86_printer.py`), and `str()` of a node
+uses the printer of the architecture chosen by `arch`.
+
 # Interpreting x86
 
 The x86 interpreter `interp_x86`, defined in the [`interp_x86`](interp_x86)
 directory, runs the x86 programs produced by every chapter's compiler, both
 the final x86 and the x86-like languages produced by the select instructions,
-assign homes and patch instructions passes. Add it to your `interp_dict` for
-those passes:
+assign homes and patch instructions passes. Its architecture-independent
+core (memory, registers, calls and the runtime functions) is in
+`emulator.py`; the directory `interp_x86` holds the x86 instruction table,
+parser and converter. Add `interp_x86` to your `interp_dict` for those
+passes:
 
 ```
 from eval_x86 import interp_x86
