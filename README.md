@@ -23,6 +23,11 @@ The test harness in `utils.py` reads the variable `arch` in your
 `'riscv'` and `'arm'` are reserved for the RISC-V and ARM back ends that
 are in progress.
 
+On Linux, RISC-V and ARM programs are linked statically with a cross gcc
+and run under qemu (Ubuntu packages `qemu-user gcc-riscv64-linux-gnu
+gcc-aarch64-linux-gnu`). `python3 tests/asm/run.py` checks this setup on
+the hand-written programs in `tests/asm/riscv` and `tests/asm/arm`.
+
 The assembly syntax tree is shared by all architectures (`asm_ast.py`;
 `x86_ast.py` adds the x86-only `ByteReg`, and is still the module to import).
 Each architecture has a printer (`x86_printer.py`), and `str()` of a node
