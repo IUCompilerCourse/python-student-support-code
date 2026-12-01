@@ -1156,6 +1156,42 @@ def label_name(n: str) -> str:
         return n
 
 
+# The architecture that a compiler generates code for is the variable
+# `arch` in the module that defines the compiler's class (compiler.py for
+# students): 'x86' (the default), 'riscv' or 'arm'. use_arch makes str()
+# print assembly syntax trees for that architecture and returns its name.
+def use_arch(compiler) -> str:
+    import asm_ast
+    arch = getattr(sys.modules[type(compiler).__module__], 'arch', 'x86')
+    if arch not in asm_ast.printers:
+        raise Exception('arch = ' + repr(arch) + ': the support code can print only '
+                        + ', '.join(asm_ast.printers) + ' assembly')
+    asm_ast.printer = asm_ast.printers[arch]
+    return arch
+
+
+# For each architecture: the command that links a program's assembly
+# ({} stands for the .s file) with the runtime into a.out, and the command
+# that runs a.out. RISC-V and ARM programs are built with a cross gcc and
+# run under qemu, except ARM programs on an Apple-silicon Mac, which are
+# built and run natively.
+def link_and_run_commands(arch: str) -> tuple[str, str]:
+    import platform as host
+    import shlex
+    runtime_c = shlex.quote(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                         'runtime.c'))
+    static = ' -static ' + runtime_c + ' {} -o a.out'
+    apple_arm = host.system() == 'Darwin' and host.machine() == 'arm64'
+    return {
+        'x86': ('gcc -arch x86_64 runtime.o {}' if platform == 'darwin'
+                else 'gcc runtime.o {} -z noexecstack',
+                './a.out'),
+        'riscv': ('riscv64-linux-gnu-gcc' + static, 'qemu-riscv64 ./a.out'),
+        'arm': ('gcc ' + runtime_c + ' {} -o a.out', './a.out') if apple_arm
+               else ('aarch64-linux-gnu-gcc' + static, 'qemu-aarch64 ./a.out'),
+    }[arch]
+
+
 tracing = False
 
 
@@ -1216,7 +1252,7 @@ def compile_and_test(compiler, compiler_name,
     total_passes = 0
     successful_passes = 0
     successful_test = 0
-    from eval_x86 import interp_x86
+    arch = use_arch(compiler)
 
     program_root = os.path.splitext(program_filename)[0]
     with open(program_filename) as source:
@@ -1514,30 +1550,18 @@ def compile_and_test(compiler, compiler_name,
         trace(program)
         trace("")
 
-        x86_filename = program_root + ".s"
-        with open(x86_filename, "w") as dest:
+        asm_filename = program_root + ".s"
+        with open(asm_filename, "w") as dest:
             dest.write(str(program))
 
         total_passes += 1
 
-        # Run the final x86 program
-        emulate_x86 = False
-        if emulate_x86:
-            stdin = sys.stdin
-            stdout = sys.stdout
-            sys.stdin = open(program_root + '.in', 'r')
-            sys.stdout = open(program_root + '.out', 'w')
-            interp_x86(program)
-            sys.stdin = stdin
-            sys.stdout = stdout
-        else:
-            if platform == 'darwin':
-                os.system('gcc -arch x86_64 runtime.o ' + x86_filename)
-            else:
-                os.system('gcc runtime.o ' + x86_filename + ' -z noexecstack')
-            input_file = program_root + '.in'
-            output_file = program_root + '.out'
-            os.system('./a.out < ' + input_file + ' > ' + output_file)
+        # Link the program with the runtime and run it
+        (link, run) = link_and_run_commands(arch)
+        os.system(link.format(asm_filename))
+        input_file = program_root + '.in'
+        output_file = program_root + '.out'
+        os.system(run + ' < ' + input_file + ' > ' + output_file)
 
         result = os.system('diff' + ' -b ' + program_root + '.out ' \
                            + program_root + '.golden')
@@ -1562,6 +1586,7 @@ def trace_ast_and_concrete(ast):
 # This function compiles the program without any testing
 def compile(compiler, compiler_name, type_check_L, type_check_C,
             program_filename):
+    use_arch(compiler)
     program_root = os.path.splitext(program_filename)[0]
     with open(program_filename) as source:
         program = parse(source.read())
