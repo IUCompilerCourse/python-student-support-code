@@ -22,20 +22,41 @@ The test harness in `utils.py` reads the variable `arch` in your
 `compiler.py`. If it is missing, the harness uses `'x86'`. With
 `arch = 'riscv'`, the harness prints RISC-V assembly, links it with
 `riscv64-linux-gnu-gcc -static` and runs it with `qemu-riscv64` (Ubuntu
-packages `gcc-riscv64-linux-gnu` and `qemu-user`). The value `'arm'` is
-reserved for the ARM back end that is in progress.
+packages `gcc-riscv64-linux-gnu` and `qemu-user`). With `arch = 'arm'`,
+it prints ARM (AArch64) assembly. On an Apple-silicon Mac it prints Apple's
+flavor and links and runs natively with `gcc`; elsewhere it prints the
+Linux flavor, links it with `aarch64-linux-gnu-gcc -static` and runs it
+with `qemu-aarch64` (Ubuntu packages `gcc-aarch64-linux-gnu` and
+`qemu-user`). The flavors differ in the `_` prefix of symbols and in how a
+global is reached through `x16`:
+
+```
+adrp x16, free_ptr                   adrp x16, _free_ptr@PAGE
+ldr x9, [x16, :lo12:free_ptr]        ldr x9, [x16, _free_ptr@PAGEOFF]
+         (Linux)                              (Apple)
+```
+
+To print Apple's flavor elsewhere, set
+`asm_ast.printers['arm'].apple = True`.
 
 The assembly syntax tree is shared by all architectures (`asm_ast.py`;
 `x86_ast.py` adds the x86-only `ByteReg`, and is still the module to import).
-Each architecture has a printer (`x86_printer.py`, `riscv_printer.py`), and
-`str()` of a node uses the printer of the architecture chosen by `arch`.
-On RISC-V, the operands of `Instr` are in the order of the assembly syntax,
-destination first (`Instr('add', [Reg('a0'), Reg('a0'), Immediate(1)])`),
-and `Branch(cc, left, right, label)` is a compare and branch (`blt a0, a1, L`).
+Each architecture has a printer (`x86_printer.py`, `riscv_printer.py`,
+`arm_printer.py`), and `str()` of a node uses the printer of the
+architecture chosen by `arch`. On RISC-V and ARM, the operands of `Instr`
+are in the order of the assembly syntax, destination first
+(`Instr('add', [Reg('a0'), Reg('a0'), Immediate(1)])`), and
+`Branch(cc, left, right, label)` is RISC-V's compare and branch
+(`blt a0, a1, L`). ARM compares with `cmp` and then uses `JumpIf(cc, label)`
+(`b.lt L`) or `cset`, whose condition is a string operand
+(`Instr('cset', [Reg('x0'), 'lt'])`). Its prelude and conclusion use
+`PreIndex` and `PostIndex` operands (`stp x29, x30, [sp, #-16]!` and
+`ldp x29, x30, [sp], #16`).
 
-The emulator `interp_riscv` in `eval_riscv.py` runs the RISC-V programs
-produced by instruction selection, patching and the prelude, as
-`interp_x86` does for x86 (see below).
+The emulators `interp_riscv` in `eval_riscv.py` and `interp_arm` in
+`eval_arm.py` run the RISC-V and ARM programs produced by instruction
+selection, patching and the prelude, as `interp_x86` does for x86 (see
+below).
 
 # Interpreting x86
 
