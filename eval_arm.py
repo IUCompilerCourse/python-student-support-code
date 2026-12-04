@@ -10,7 +10,7 @@ from lark import Tree
 from asm_ast import *
 from emulator import Emulator, RETURN
 from utils import add64, sub64, mul64, and64, or64, xor64, shiftl64, \
-    shiftra64, to_signed
+    shiftra64, to_signed, trunc_div
 
 
 def interp_arm(program, check_regs=False):
@@ -33,6 +33,8 @@ class ArmEmulator(Emulator):
         'add': add64, 'sub': sub64, 'mul': mul64,
         'and': and64, 'orr': or64, 'eor': xor64,
         'lsl': shiftl64, 'asr': shiftra64,
+        # sdiv rounds toward zero; a division by zero gives 0
+        'sdiv': lambda a, b: to_signed(trunc_div(a, b)) if b else 0,
     }
 
     # the conditions of cset and b.cond, on the operands of the last cmp
@@ -108,8 +110,16 @@ class ArmEmulator(Emulator):
             self.address(m, False)
         elif op == 'cmp':
             self.flags = (self.value(args[0]), self.value(args[1]))
+        elif op == 'msub':  # msub d, n, m, a: d = a - n * m
+            (d, n, m, a) = args
+            self.store(d, sub64(self.value(a),
+                                mul64(self.value(n), self.value(m))))
         elif op == 'cset':
             self.store(args[0], int(self.condition(args[1])))
+        elif op == 'csneg':  # csneg d, n, m, cc: d = n if cc else -m
+            (d, n, m, cc) = args
+            self.store(d, self.value(n) if self.condition(cc)
+                       else sub64(0, self.value(m)))
         elif op == 'b.cond':
             if self.condition(args[0]):
                 return self.jump(args[1], blocks)
