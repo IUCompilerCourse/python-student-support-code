@@ -52,15 +52,15 @@ class RiscVEmulator(Emulator):
         match i:
             case Instr(op, args):
                 return Tree(op, list(args))
-            case Callq(f, _):
+            case Callq(f):
                 return Tree('call', [f])
-            case IndirectCallq(f, _):
+            case IndirectCallq(f):
                 return Tree('jalr', [f])
             case Jump(label):
                 return Tree('j', [label])
             case IndirectJump(target):
                 return Tree('jr', [target])
-            case TailJump(f, _):
+            case TailJump(f):
                 return Tree('tail_jmp', [f])
             case Branch(cc, left, right, label):
                 return Tree('b' + cc, [left, right, label])

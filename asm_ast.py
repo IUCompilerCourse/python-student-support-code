@@ -66,12 +66,10 @@ class Instr(instr):
 @dataclass(frozen=True, eq=False)
 class Callq(instr):
     func: str
-    num_args: int
 
 @dataclass(frozen=True, eq=False)
 class IndirectCallq(instr):
     func: arg
-    num_args: int
 
 @dataclass(frozen=True, eq=False)
 class JumpIf(instr):
@@ -98,7 +96,6 @@ class IndirectJump(instr):
 @dataclass(frozen=True, eq=False)
 class TailJump(instr):
     func: arg
-    arity: int
 
 @dataclass(frozen=True)
 class Variable(location):

@@ -40,7 +40,7 @@ X86_Var
 	  | Instr('negq',[arg])
 	  | Instr('pushq',[arg])
 	  | Instr('popq',[arg])
-	  | Callq(label,int)
+	  | Callq(label)
 	  | Instr('retq',[])
 	  | Jump(label) 
     x86_Var ::= X86Program(instr∗)
