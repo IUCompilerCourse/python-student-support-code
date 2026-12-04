@@ -1246,6 +1246,18 @@ def test_pass(passname, interp_dict, program_root, ast,
         return 0  # ??
 
 
+# The passes, between explicate_control and select_instructions, of a
+# compiler that allocates registers on C: lower_calls and
+# allocate_registers, those of them that it has. A compiler with
+# assign_homes allocates registers after instruction selection instead,
+# and allocate_registers may then be a helper function of assign_homes.
+def allocation_on_C(compiler):
+    if hasattr(compiler, 'assign_homes'):
+        return []
+    return [p for p in ['lower_calls', 'allocate_registers']
+            if hasattr(compiler, p)]
+
+
 def compile_and_test(compiler, compiler_name,
                      type_check_dict, interp_dict,
                      program_filename):
@@ -1513,6 +1525,15 @@ def compile_and_test(compiler, compiler_name,
             test_pass(passname, interp_dict, program_root, program,
                       compiler_name)
 
+    for passname in allocation_on_C(compiler):
+        trace('\n# ' + passname + '\n')
+        program = getattr(compiler, passname)(program)
+        trace(program)
+        total_passes += 1
+        successful_passes += \
+            test_pass(passname, interp_dict, program_root, program,
+                      compiler_name)
+
     passname = 'select_instructions'
     if hasattr(compiler, passname):
         trace('\n# ' + passname + '\n')
@@ -1658,16 +1679,22 @@ def compile(compiler, compiler_name, type_check_L, type_check_C,
     if type_check_C:
         type_check_C(program)
 
-    trace('\n# select instructions\n')
-    pseudo_x86 = compiler.select_instructions(program)
-    trace_ast_and_concrete(pseudo_x86)
+    for passname in allocation_on_C(compiler):
+        trace('\n# ' + passname + '\n')
+        program = getattr(compiler, passname)(program)
+        trace_ast_and_concrete(program)
 
-    trace('\n# assign homes\n')
-    almost_x86 = compiler.assign_homes(pseudo_x86)
-    trace_ast_and_concrete(almost_x86)
+    trace('\n# select instructions\n')
+    x86 = compiler.select_instructions(program)
+    trace_ast_and_concrete(x86)
+
+    if hasattr(compiler, 'assign_homes'):
+        trace('\n# assign homes\n')
+        x86 = compiler.assign_homes(x86)
+        trace_ast_and_concrete(x86)
 
     trace('\n# patch instructions\n')
-    x86 = compiler.patch_instructions(almost_x86)
+    x86 = compiler.patch_instructions(x86)
     trace_ast_and_concrete(x86)
 
     trace('\n# prelude and conclusion\n')
