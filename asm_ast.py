@@ -5,9 +5,12 @@ from dataclasses import dataclass
 from typing import Iterable
 
 from x86_printer import X86Printer
+from riscv_printer import RiscVPrinter
 
 # The assembly syntax tree shared by all architectures. x86_ast.py adds the
-# x86-only nodes.
+# x86-only nodes. Instr's operands are in the order of the architecture's
+# assembly syntax: source first on x86, destination first on RISC-V (except
+# in stores, sd source, memory).
 #
 # The nodes don't print themselves. str(node) calls the method of `printer`
 # named after the node's class (or the nearest base class that has one).
@@ -15,7 +18,7 @@ from x86_printer import X86Printer
 # compiler's architecture, so the same tree prints as x86 (the default) or
 # as another architecture's assembly.
 
-printers = {'x86': X86Printer()}
+printers = {'x86': X86Printer(), 'riscv': RiscVPrinter()}
 printer = printers['x86']
 
 class asm_node:
@@ -70,6 +73,15 @@ class IndirectCallq(instr):
 @dataclass(frozen=True, eq=False)
 class JumpIf(instr):
     cc: str
+    label: str
+
+# RISC-V's compare and branch: if left cc right then jump to label, where
+# cc is eq, ne, lt or ge (beq, bne, blt, bge).
+@dataclass(frozen=True, eq=False)
+class Branch(instr):
+    cc: str
+    left: arg
+    right: arg
     label: str
 
 @dataclass(frozen=True, eq=False)
