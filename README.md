@@ -21,13 +21,18 @@ compile the runtime:
 The test harness in `utils.py` reads the variable `arch` in your
 `compiler.py`. If it is missing, the harness uses `'x86'`. With
 `arch = 'riscv'`, the harness prints RISC-V assembly, links it with
-`riscv64-linux-gnu-gcc -static` and runs it with `qemu-riscv64` (Ubuntu
-packages `gcc-riscv64-linux-gnu` and `qemu-user`). With `arch = 'arm'`,
-it prints ARM (AArch64) assembly. On an Apple-silicon Mac it prints Apple's
+`clang --target=riscv64-linux-gnu -static` and runs it with `qemu-riscv64`.
+On Ubuntu, that needs the packages `clang`, `qemu-user`, and the target's
+C library and linker: `libc6-dev-riscv64-cross`,
+`libgcc-13-dev-riscv64-cross` and `binutils-riscv64-linux-gnu` (installing
+`gcc-riscv64-linux-gnu` brings in all three). With `arch = 'arm'`, it
+prints ARM (AArch64) assembly. On an Apple-silicon Mac it prints Apple's
 flavor and links and runs natively with `gcc`; elsewhere it prints the
-Linux flavor, links it with `aarch64-linux-gnu-gcc -static` and runs it
-with `qemu-aarch64` (Ubuntu packages `gcc-aarch64-linux-gnu` and
-`qemu-user`). The flavors differ in the `_` prefix of symbols and in how a
+Linux flavor, links it with `clang --target=aarch64-linux-gnu -static` and
+runs it with `qemu-aarch64` (Ubuntu packages `clang`, `qemu-user`,
+`libc6-dev-arm64-cross`, `libgcc-13-dev-arm64-cross` and
+`binutils-aarch64-linux-gnu`, or `gcc-aarch64-linux-gnu` for the last
+three). The flavors differ in the `_` prefix of symbols and in how a
 global is reached through `x16`:
 
 ```

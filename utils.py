@@ -1218,9 +1218,10 @@ def use_arch(compiler) -> str:
 
 # For each architecture: the command that links a program's assembly
 # ({} stands for the .s file) with the runtime into a.out, and the command
-# that runs a.out. RISC-V and ARM programs are built with a cross gcc and
-# run under qemu, except ARM programs on an Apple-silicon Mac, which are
-# built and run natively.
+# that runs a.out. RISC-V and ARM programs are built with clang for the
+# target (which uses the target's C library and linker) and run under qemu,
+# except ARM programs on an Apple-silicon Mac, which are built and run
+# natively.
 def link_and_run_commands(arch: str) -> tuple[str, str]:
     import platform as host
     import shlex
@@ -1232,9 +1233,9 @@ def link_and_run_commands(arch: str) -> tuple[str, str]:
         'x86': ('gcc -arch x86_64 runtime.o {}' if platform == 'darwin'
                 else 'gcc runtime.o {} -z noexecstack',
                 './a.out'),
-        'riscv': ('riscv64-linux-gnu-gcc' + static, 'qemu-riscv64 ./a.out'),
+        'riscv': ('clang --target=riscv64-linux-gnu' + static, 'qemu-riscv64 ./a.out'),
         'arm': ('gcc ' + runtime_c + ' {} -o a.out', './a.out') if apple_arm
-               else ('aarch64-linux-gnu-gcc' + static, 'qemu-aarch64 ./a.out'),
+               else ('clang --target=aarch64-linux-gnu' + static, 'qemu-aarch64 ./a.out'),
     }[arch]
 
 
