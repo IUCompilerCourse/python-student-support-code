@@ -61,3 +61,30 @@ variables each program or function spills to the root stack:
 The interpreter's `collect` only enlarges the heap and never copies, so it
 won't reveal mistakes in how your compiler uses the root stack. The tests
 that run your compiled program with `runtime.c` will.
+
+# Allocating registers on C
+
+A compiler may allocate registers on C instead of on x86. It then has the
+passes `lower_calls` (calls pass their arguments and results in registers,
+which appear in C as names such as `%rdi`) and `allocate_registers` (each
+variable is renamed to its home) between `explicate_control` and
+`select_instructions`, and no `assign_homes`. The harness runs these passes
+only for a compiler without `assign_homes`. `interp_Creg` makes an
+interpreter for their output from the chapter's C interpreter: registers are
+shared by caller and callee, and a call destroys the caller-saved registers.
+
+```
+from interp_Creg import interp_Creg
+
+interpCif_reg = interp_Creg(interp_Cif.InterpCif, arch)
+interp_dict = {
+    ...
+    'lower_calls': interpCif_reg,
+    'allocate_registers': interpCif_reg,
+}
+```
+
+Here `arch` is an object with the register tables `arg_registers`,
+`caller_save` and `callee_save` (lists or sets of register names without
+`%`). A third argument lists the builtin functions that instruction
+selection expands inline, which are not calls.
