@@ -4,13 +4,15 @@ import ast
 from dataclasses import dataclass
 from typing import Iterable
 
+import sys
 from x86_printer import X86Printer
 from riscv_printer import RiscVPrinter
+from arm_printer import ArmPrinter
 
 # The assembly syntax tree shared by all architectures. x86_ast.py adds the
 # x86-only nodes. Instr's operands are in the order of the architecture's
-# assembly syntax: source first on x86, destination first on RISC-V (except
-# in stores, sd source, memory).
+# assembly syntax: source first on x86, destination first on RISC-V and ARM
+# (except in stores: sd source, memory and str source, memory).
 #
 # The nodes don't print themselves. str(node) calls the method of `printer`
 # named after the node's class (or the nearest base class that has one).
@@ -18,7 +20,8 @@ from riscv_printer import RiscVPrinter
 # compiler's architecture, so the same tree prints as x86 (the default) or
 # as another architecture's assembly.
 
-printers = {'x86': X86Printer(), 'riscv': RiscVPrinter()}
+printers = {'x86': X86Printer(), 'riscv': RiscVPrinter(),
+            'arm': ArmPrinter(apple=sys.platform == 'darwin')}
 printer = printers['x86']
 
 class asm_node:
@@ -117,3 +120,15 @@ class Deref(arg):
 @dataclass(frozen=True)
 class Global(arg):
     name: str
+
+# ARM's memory operands that also add offset to the register: before the
+# access (pre-index, [sp, #-16]!) or after it (post-index, [sp], #16).
+@dataclass(frozen=True)
+class PreIndex(arg):
+    reg: str
+    offset: int
+
+@dataclass(frozen=True)
+class PostIndex(arg):
+    reg: str
+    offset: int

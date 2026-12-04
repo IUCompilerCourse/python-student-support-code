@@ -9,8 +9,11 @@
 from collections import defaultdict
 from dataclasses import dataclass
 
-from utils import input_int, to_signed, TrappedError
-from asm_ast import X86Program, X86ProgramDefs
+from lark import Tree
+
+from utils import input_int, to_signed, add64, TrappedError
+from asm_ast import X86Program, X86ProgramDefs, Reg, Variable, Immediate, \
+    Deref, Global
 
 
 @dataclass
@@ -36,7 +39,9 @@ RETURN = ()
 #    return_address_bytes (pushed on the stack by a call);
 #  * execute(instr, blocks, output), its instruction table;
 #  * convert_program, from the assembly syntax tree to the parse trees that
-#    execute runs, and parse_program and parse_instrs, from assembly text.
+#    execute runs (or convert_instr, for one instruction, as for RISC-V and
+#    ARM, whose emulators run only syntax trees), and parse_program and
+#    parse_instrs, from assembly text.
 class Emulator:
     def __init__(self, logging=True, check_regs=False):
         self.registers = defaultdict(lambda: None)
@@ -252,6 +257,54 @@ class Emulator:
             return self.proxy_set(vec, i, arg, vecof, blocks, output)
         else:
             return self.proxy_length(vec)
+
+    # For the emulators that run the assembly syntax tree (RISC-V and ARM),
+    # not assembly text: the parse tree of an instruction is its mnemonic
+    # (convert_instr) with its operands, and zero_register is the register
+    # that reads as 0 and ignores writes.
+    zero_register = None
+
+    def convert_program(self, p):
+        blocks = p.body if isinstance(p.body, dict) else {'main': p.body}
+        return Tree('prog', [Tree('block', [l] + [self.convert_instr(i) for i in ss])
+                             for (l, ss) in blocks.items()])
+
+    def function(self, a) -> str:
+        v = self.value(a)
+        assert isinstance(v, FunPointer), v
+        return v.fun_name
+
+    def value(self, a):
+        match a:
+            case Reg(r) if r == self.zero_register:
+                return 0
+            case Reg(r):
+                return self.registers[r]
+            case Variable(x):
+                return self.variables[x]
+            case Immediate(n):
+                return n
+            case Deref(r, offset):
+                return self.memory[add64(self.registers[r], offset)]
+            case Global(name):
+                return self.global_vals[name]
+            case _:
+                raise RuntimeError(f'Unknown operand: {a}')
+
+    def store(self, a, v):
+        match a:
+            case Reg(r) if r == self.zero_register:
+                pass
+            case Reg(r):
+                self.registers[r] = v
+            case Variable(x):
+                self.variables[x] = v
+            case Deref(r, offset):
+                self.memory[add64(self.registers[r], offset)] = v
+            case Global(name):
+                self.global_vals[name] = v
+            case _:
+                raise RuntimeError(f'Unknown destination: {a}')
 
     def eval_program(self, p, num_root_spills=0):
         assert p.data == 'prog'
