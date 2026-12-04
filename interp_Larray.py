@@ -11,6 +11,14 @@ class InterpLarray(InterpLtup):
       case BinOp(left, Mult(), right):
           l = self.interp_exp(left, env); r = self.interp_exp(right, env)
           return mul64(l, r)
+      case BinOp(left, FloorDiv(), right):
+          l = self.interp_exp(left, env); r = self.interp_exp(right, env)
+          return floordiv64(l, r)
+      case BinOp(left, Mod(), right):
+          l = self.interp_exp(left, env); r = self.interp_exp(right, env)
+          return mod64(l, r)
+      case Call(Name('exit'), []):
+        raise TrappedError('exit')
       case Subscript(tup, index, Load()):
         t = self.interp_exp(tup, env)
         n = self.interp_exp(index, env)

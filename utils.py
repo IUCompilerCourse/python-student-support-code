@@ -208,6 +208,34 @@ def repr_Mult(self):
 Mult.__repr__ = repr_Mult
 
 
+def str_FloorDiv(self):
+    return '//'
+
+
+FloorDiv.__str__ = str_FloorDiv
+
+
+def repr_FloorDiv(self):
+    return 'FloorDiv()'
+
+
+FloorDiv.__repr__ = repr_FloorDiv
+
+
+def str_Mod(self):
+    return '%'
+
+
+Mod.__str__ = str_Mod
+
+
+def repr_Mod(self):
+    return 'Mod()'
+
+
+Mod.__repr__ = repr_Mod
+
+
 def str_And(self):
     return 'and'
 
@@ -1094,6 +1122,24 @@ def mul64(x,y):
 def neg64(x):
     return to_signed(-x)
 
+# Python's // and %: the quotient rounds toward negative infinity, and the
+# remainder has the sign of the divisor. Division by zero is a run-time
+# error, like an array index out of bounds.
+def floordiv64(x,y):
+    if y == 0:
+        raise TrappedError('division by zero')
+    return to_signed(x // y)
+
+def mod64(x,y):
+    if y == 0:
+        raise TrappedError('division by zero')
+    return x % y
+
+# x / y rounded toward zero, as hardware divides (y is not zero)
+def trunc_div(x,y):
+    q = abs(x) // abs(y)
+    return q if (x < 0) == (y < 0) else -q
+
 def shiftra64(x,y):
     return to_signed(x>>y)
 
@@ -1213,6 +1259,14 @@ def is_python_extension(filename):
         return False
 
 
+# A test with a .err file (contents ignored) must stop with a run-time
+# error, such as an array index out of bounds or a division by zero,
+# after printing its .golden output: an interpreter raises TrappedError,
+# and the compiled program calls exit(-1), so its exit status is 255.
+def expects_error(program_root):
+    return os.path.isfile(program_root + '.err')
+
+
 # Given the `ast` output of a pass and a test program (root) name,
 # runs the interpreter on the program and compares the output to the
 # expected "golden" output.
@@ -1225,13 +1279,23 @@ def test_pass(passname, interp_dict, program_root, ast,
         stdout = sys.stdout
         sys.stdin = open(input_file, 'r')
         sys.stdout = open(output_file, 'w')
-        interp_dict[passname](ast)
+        trapped = False
+        try:
+            interp_dict[passname](ast)
+        except TrappedError:
+            if not expects_error(program_root):
+                raise
+            trapped = True
         if sys.stdout.tell() > 0:
             print() # terminate nonempty interpreter output for diff
         sys.stdin = stdin
         sys.stdout = stdout
         result = os.system('diff' + ' -b ' + output_file \
                            + ' ' + program_root + '.golden')
+        if trapped != expects_error(program_root):
+            print('compiler ' + compiler_name + ' failed pass ' + passname \
+                  + ', expected a run-time error, on test:\n' + program_root + '\n')
+            return 0
         if result == 0:
             trace('compiler ' + compiler_name + ' success on pass ' + passname \
                   + ' on test\n' + program_root + '\n')
@@ -1582,11 +1646,12 @@ def compile_and_test(compiler, compiler_name,
         os.system(link.format(asm_filename))
         input_file = program_root + '.in'
         output_file = program_root + '.out'
-        os.system(run + ' < ' + input_file + ' > ' + output_file)
+        status = os.system(run + ' < ' + input_file + ' > ' + output_file)
+        trapped = os.waitstatus_to_exitcode(status) == 255
 
         result = os.system('diff' + ' -b ' + program_root + '.out ' \
                            + program_root + '.golden')
-        if result == 0:
+        if result == 0 and (trapped or not expects_error(program_root)):
             successful_passes += 1
             successful_test = 1
             print('compiler ' + compiler_name + ' passed test ' + os.path.basename(program_root))

@@ -79,8 +79,7 @@ class TypeCheckLgrad(TypeCheckLlambda):
         return IntType()
       case Call(Name('exit'), []):
         return Bottom()
-      case BinOp(left, op, right) if isinstance(op, Add) \
-          or isinstance(op, Sub) or isinstance(op, Mult):
+      case BinOp(left, Add() | Sub() | Mult() | FloorDiv() | Mod(), right):
         left_type = self.type_check_exp(left, env)
         self.check_consistent(left_type, IntType(), left)
         right_type = self.type_check_exp(right, env)

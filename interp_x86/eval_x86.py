@@ -66,6 +66,23 @@ class X86Emulator(Emulator):
             v = self.eval_arg(a1)
             self.store_arg(a2, v)
 
+        elif op == 'cqto':  # sign-extend %rax into %rdx:%rax
+            self.registers['rdx'] = -1 if self.registers['rax'] < 0 else 0
+
+        elif op == 'idivq':  # divide %rdx:%rax, rounding toward zero
+            d = self.eval_arg(instr.children[0])
+            n = (self.registers['rdx'] << 64) + to_unsigned(self.registers['rax'])
+            q = trunc_div(n, d) if d != 0 else None
+            if q is None or not is_int64(q):
+                raise RuntimeError(f'idivq: divide error, {n} / {d}')
+            self.registers['rax'] = q
+            self.registers['rdx'] = n - q * d
+
+        elif op[:4] == 'cmov' and op[4:-1] in self.condition_flags:
+            if self.registers['EFLAGS'] in self.condition_flags[op[4:-1]]:
+                a1, a2 = instr.children
+                self.store_arg(a2, self.eval_arg(a1))
+
         elif op == 'negq':
             a1 = instr.children[0]
             v1 = self.eval_arg(a1)

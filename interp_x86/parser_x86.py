@@ -11,6 +11,9 @@ x86_parser = Lark(r"""
           | "xorq" arg "," arg -> xorq
           | "leaq" arg "," arg -> leaq
           | "negq" arg -> negq
+          | "cqto" -> cqto
+          | "idivq" arg -> idivq
+          | "cmoveq" arg "," arg -> cmoveq
           | "jmp" CNAME -> jmp
           | "jmp" "*" arg -> indirect_jmp
           | "je" CNAME -> je
@@ -70,6 +73,9 @@ x86_parser_instrs = Lark(r"""
           | "xorq" arg "," arg -> xorq
           | "leaq" arg "," arg -> leaq
           | "negq" arg -> negq
+          | "cqto" -> cqto
+          | "idivq" arg -> idivq
+          | "cmoveq" arg "," arg -> cmoveq
           | "jmp" CNAME -> jmp
           | "jmp" "*" arg -> indirect_jmp
           | "je" CNAME -> je

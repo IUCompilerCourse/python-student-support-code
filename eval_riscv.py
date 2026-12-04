@@ -9,7 +9,7 @@ from lark import Tree
 from asm_ast import *
 from emulator import Emulator, FunPointer, RETURN
 from utils import add64, sub64, mul64, and64, or64, xor64, shiftl64, \
-    shiftra64, to_unsigned
+    shiftra64, to_signed, to_unsigned, trunc_div
 
 
 def interp_riscv(program, check_regs=False):
@@ -33,6 +33,9 @@ class RiscVEmulator(Emulator):
         'sll': shiftl64, 'sra': shiftra64,
         'slt': lambda a, b: int(a < b),
         'sltu': lambda a, b: int(to_unsigned(a) < to_unsigned(b)),
+        # rounding toward zero; division by zero gives -1 and remainder a
+        'div': lambda a, b: to_signed(trunc_div(a, b)) if b else -1,
+        'rem': lambda a, b: a - b * trunc_div(a, b) if b else a,
     }
     # with an immediate as the second source
     for op in ['add', 'and', 'or', 'xor', 'sll', 'sra', 'slt']:
