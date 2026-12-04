@@ -85,7 +85,7 @@ class TypeCheckCarray(TypeCheckCtup):
               raise Exception('error, expected a list, not ' + repr(tup_t))
         case Call(Name('exit'), []):
           return Bottom()
-        case BinOp(left, Mult(), right):
+        case BinOp(left, Mult() | FloorDiv() | Mod(), right):
           l = self.type_check_exp(left, env)
           self.check_type_equal(l, IntType(), left)
           r = self.type_check_exp(right, env)

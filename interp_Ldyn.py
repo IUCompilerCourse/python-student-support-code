@@ -119,6 +119,12 @@ class InterpLdyn(InterpLlambda):
       case BinOp(left, Mult(), right):
           l = self.interp_exp(left, env); r = self.interp_exp(right, env)
           return self.tag(self.untag(l, 'int', e) * self.untag(r, 'int', e))
+      case BinOp(left, FloorDiv(), right):
+          l = self.interp_exp(left, env); r = self.interp_exp(right, env)
+          return self.tag(floordiv64(self.untag(l, 'int', e), self.untag(r, 'int', e)))
+      case BinOp(left, Mod(), right):
+          l = self.interp_exp(left, env); r = self.interp_exp(right, env)
+          return self.tag(mod64(self.untag(l, 'int', e), self.untag(r, 'int', e)))
       
       case _:
         return super().interp_exp(e, env)

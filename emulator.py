@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from lark import Tree
 
-from utils import input_int, to_signed, add64
+from utils import input_int, to_signed, add64, TrappedError
 from asm_ast import X86Program, X86ProgramDefs, Reg, Variable, Immediate, \
     Deref, Global
 
@@ -153,8 +153,11 @@ class Emulator:
             self.log(f'CALL TO get_vec_length: {length}')
 
         elif target == 'exit':
-            raise RuntimeError('the program called exit, as it does on a run-time error '
-                               '(such as an index out of bounds or a failed cast)')
+            # a run-time error (such as an index out of bounds, a failed
+            # cast or a division by zero): print the output so far
+            for s in output:
+                print(s, end='')
+            raise TrappedError('the program called exit')
 
         elif target.startswith('proxy_'):
             result = self.call_proxy_runtime(target, blocks, output)
@@ -358,7 +361,8 @@ class Emulator:
         # recursing, so long-running loops do not use up the Python stack.
         while True:
             for instr in instrs:
-                self.log(f'Evaluating instruction: {instr.pretty()}')
+                if self.logging:
+                    self.log(f'Evaluating instruction: {instr.pretty()}')
                 next_instrs = self.execute(instr, blocks, output)
                 if next_instrs is not None:
                     break

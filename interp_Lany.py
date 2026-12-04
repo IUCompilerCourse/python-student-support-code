@@ -102,8 +102,7 @@ class InterpLany(InterpLlambda):
         f = self.interp_exp(fun, env)
         return self.arity(f)
       case Call(Name('exit'), []):
-        trace('exiting!')
-        exit(0)
+        raise TrappedError('exit')
       case TagOf(value):
         v = self.interp_exp(value, env)
         match v:
