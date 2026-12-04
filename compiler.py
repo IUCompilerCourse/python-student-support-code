@@ -7,8 +7,8 @@ from typing import List, Tuple, Set, Dict
 
 # The architecture that this compiler generates code for. The test harness
 # reads this variable to choose how to print, assemble and run the code;
-# without it, the harness uses x86. 'riscv' and 'arm' will be accepted
-# once the support code can print RISC-V and ARM assembly.
+# without it, the harness uses x86. 'riscv' is also accepted, and 'arm'
+# will be once the support code can print ARM assembly.
 arch = 'x86'
 
 Binding = Tuple[Name, expr]

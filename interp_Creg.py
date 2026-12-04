@@ -1,6 +1,5 @@
 from ast import *
 from utils import *
-from asm_ast import Reg
 
 # An interpreter for C in which some names are registers: the output of
 # lower_calls, where calls pass their arguments and results in registers,
@@ -11,6 +10,9 @@ from asm_ast import Reg
 #
 # and the output of allocate_registers, where each variable is renamed to
 # its home (%rcx, -16(%rbp), ...).
+#
+# In C, a register's name is % followed by the register (%rdi on x86, %a0 on
+# RISC-V), so that it differs from every variable.
 #
 # Registers are global, shared by caller and callee; every other name is
 # local to a call. A call preserves the callee-saved registers and destroys
@@ -23,7 +25,7 @@ from asm_ast import Reg
 # is not in inline (the ones that instruction selection expands inline),
 # or if it is collect.
 def interp_Creg(interp_class, arch, inline=frozenset()):
-  name = lambda r: str(Reg(r))
+  name = lambda r: '%' + r
   arg_registers = [name(r) for r in arch.arg_registers]
   caller_saved = {name(r) for r in arch.caller_save}
   registers = caller_saved | {name(r) for r in arch.callee_save}

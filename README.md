@@ -19,14 +19,23 @@ compile the runtime:
 # Choosing the architecture
 
 The test harness in `utils.py` reads the variable `arch` in your
-`compiler.py`. If it is missing, the harness uses `'x86'`. The values
-`'riscv'` and `'arm'` are reserved for the RISC-V and ARM back ends that
-are in progress.
+`compiler.py`. If it is missing, the harness uses `'x86'`. With
+`arch = 'riscv'`, the harness prints RISC-V assembly, links it with
+`riscv64-linux-gnu-gcc -static` and runs it with `qemu-riscv64` (Ubuntu
+packages `gcc-riscv64-linux-gnu` and `qemu-user`). The value `'arm'` is
+reserved for the ARM back end that is in progress.
 
 The assembly syntax tree is shared by all architectures (`asm_ast.py`;
 `x86_ast.py` adds the x86-only `ByteReg`, and is still the module to import).
-Each architecture has a printer (`x86_printer.py`), and `str()` of a node
-uses the printer of the architecture chosen by `arch`.
+Each architecture has a printer (`x86_printer.py`, `riscv_printer.py`), and
+`str()` of a node uses the printer of the architecture chosen by `arch`.
+On RISC-V, the operands of `Instr` are in the order of the assembly syntax,
+destination first (`Instr('add', [Reg('a0'), Reg('a0'), Immediate(1)])`),
+and `Branch(cc, left, right, label)` is a compare and branch (`blt a0, a1, L`).
+
+The emulator `interp_riscv` in `eval_riscv.py` runs the RISC-V programs
+produced by instruction selection, patching and the prelude, as
+`interp_x86` does for x86 (see below).
 
 # Interpreting x86
 
@@ -66,8 +75,8 @@ that run your compiled program with `runtime.c` will.
 
 A compiler may allocate registers on C instead of on x86. It then has the
 passes `lower_calls` (calls pass their arguments and results in registers,
-which appear in C as names such as `%rdi`) and `allocate_registers` (each
-variable is renamed to its home) between `explicate_control` and
+which appear in C as names such as `%rdi` or `%a0`) and `allocate_registers`
+(each variable is renamed to its home) between `explicate_control` and
 `select_instructions`, and no `assign_homes`. The harness runs these passes
 only for a compiler without `assign_homes`. `interp_Creg` makes an
 interpreter for their output from the chapter's C interpreter: registers are
