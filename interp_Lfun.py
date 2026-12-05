@@ -64,7 +64,10 @@ class InterpLfun(InterpLarray):
       case Module(ss):
         env = {}
         self.interp_stmts(ss, env)
-        if 'main' in env.keys():
+        # After shrink, the program is only functions and starts at main.
+        # Before, it starts at its top-level statements, and a function
+        # named main is like any other.
+        if all(isinstance(s, FunctionDef) for s in ss) and 'main' in env:
             self.apply_fun(env['main'], [], None)
       case _:
         raise Exception('interp: unexpected ' + repr(p))
