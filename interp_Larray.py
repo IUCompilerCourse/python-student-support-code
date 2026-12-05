@@ -7,7 +7,7 @@ class InterpLarray(InterpLtup):
   def interp_exp(self, e, env):
     match e:
       case ast.List(es, Load()):
-        return [self.interp_exp(e, env) for e in es]
+        return Array(self.interp_exp(e, env) for e in es)
       case BinOp(left, Mult(), right):
           l = self.interp_exp(left, env); r = self.interp_exp(right, env)
           return mul64(l, r)
@@ -27,7 +27,7 @@ class InterpLarray(InterpLtup):
         else:
           raise TrappedError('array index out of bounds')
       case AllocateArray(length, typ):
-        array = [None] * length
+        array = Array([None] * length)
         return array
       case Call(Name('array_len'), [tup]):
         t = self.interp_exp(tup, env)

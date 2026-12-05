@@ -36,10 +36,12 @@ class InterpLany(InterpLlambda):
 
   # hook to be overridden
   def interp_getitem(self, aggregate, index):
+      check_index(aggregate, index)
       return aggregate[index]
 
   # hook to be overridden
   def interp_setitem(self, aggregate, index, value):
+      check_index(aggregate, index)
       aggregate[index] = value
     
   # hook to be overridden    
@@ -77,6 +79,8 @@ class InterpLany(InterpLlambda):
         val = self.interp_exp(value, env)
         match tv:
           case Tagged(v, tag):
+            if ats == 'any_store' and not is_array(v):
+              raise TrappedError('cannot store into a tuple')
             self.interp_setitem(v, n, val)
             return None
           case _:
@@ -92,6 +96,8 @@ class InterpLany(InterpLlambda):
             return self.interp_len(value)
           case _:
             raise Exception('interp any_len unexpected ' + repr(v))
+      case Call(Name('any_is_array'), [value]):
+        return is_array(self.interp_exp(value, env).value)
       case Call(Name('make_any'), [value, tag]):
         v = self.interp_exp(value, env)
         t = self.interp_exp(tag, env)

@@ -20,6 +20,10 @@ class TypeCheckCany(TypeCheckClambda):
         t = self.type_check_exp(tup, env)
         self.check_type_equal(t, AnyType(), e)
         return IntType()
+      case Call(Name('any_is_array'), [tup]):
+        t = self.type_check_exp(tup, env)
+        self.check_type_equal(t, AnyType(), e)
+        return BoolType()
       case Call(Name('make_any'), [value, tag]):
         v = self.type_check_exp(value, env)
         t = self.type_check_exp(tag, env)

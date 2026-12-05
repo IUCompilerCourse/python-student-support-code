@@ -108,9 +108,10 @@ class InterpLdyn(InterpLlambda):
 
       # Ltup operations
       case Subscript(tup, index, Load()):
-        t = self.interp_exp(tup, env)
-        n = self.interp_exp(index, env)
-        return self.untag(t, 'tuple', e)[self.untag(n, 'int', e)]
+        t = self.untag(self.interp_exp(tup, env), 'tuple', e)
+        n = self.untag(self.interp_exp(index, env), 'int', e)
+        check_index(t, n)
+        return t[n]
       case Call(Name('len'), [tup]):
         t = self.interp_exp(tup, env)
         return self.tag(len(self.untag(t, 'tuple', e)))
@@ -152,6 +153,9 @@ class InterpLdyn(InterpLlambda):
         index = self.interp_exp(index, env)
         tup_v = self.untag(tup, 'tuple', s)
         index_v = self.untag(index, 'int', s)
+        if not is_array(tup_v):
+          raise TrappedError('cannot store into a tuple')
+        check_index(tup_v, index_v)
         tup_v[index_v] = self.interp_exp(value, env)
 
       # override to tag the function

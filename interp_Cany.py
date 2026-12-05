@@ -67,5 +67,7 @@ class InterpCany(InterpClambda):
             return self.interp_len(value)
           case _:
             raise Exception('interp any_len unexpected ' + repr(v))
+      case Call(Name('any_is_array'), [value]):
+        return is_array(self.interp_exp(value, env).value)
       case _:
         return super().interp_exp(e, env)
