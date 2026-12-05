@@ -295,11 +295,13 @@ class TypeCheckLgrad(TypeCheckLlambda):
             new_env = {x:t for (x,t) in env.items()}
             for (p,t) in zip(new_params, params_t):
                 new_env[p] = t
+            self.check_exp(body, return_t, new_env)
             e.has_type = ty
           case AnyType():
             new_env = {x:t for (x,t) in env.items()}
             for p in new_params:
                 new_env[p] = AnyType()
+            self.check_exp(body, AnyType(), new_env)
             e.has_type = FunctionType([AnyType() for _ in new_params], AnyType())
           case Bottom():
             pass
