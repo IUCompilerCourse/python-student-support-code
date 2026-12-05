@@ -110,7 +110,7 @@ class Emulator:
         self.registers[self.frame_pointer] = self.registers[sp]
         self.registers[sp] -= self.frame_size
         self.registers[rs] += 8 * self.functions[f]
-        self.eval_instrs(blocks[f + '_start'], blocks, output)
+        self.eval_instrs(blocks[f + '.start'], blocks, output)
         self.registers.update(saved)
         self.variables = saved_variables
 
