@@ -47,9 +47,9 @@ class ArmEmulator(Emulator):
         match i:
             case Instr(op, args):
                 return Tree(op, list(args))
-            case Callq(f, _):
+            case Callq(f):
                 return Tree('bl', [f])
-            case IndirectCallq(f, _):
+            case IndirectCallq(f):
                 return Tree('blr', [f])
             case Jump(label):
                 return Tree('b', [label])
@@ -57,7 +57,7 @@ class ArmEmulator(Emulator):
                 return Tree('b.cond', [cc, label])
             case IndirectJump(target):
                 return Tree('br', [target])
-            case TailJump(f, _):
+            case TailJump(f):
                 return Tree('tail_jmp', [f])
             case _:
                 raise Exception('convert_instr: unhandled ' + repr(i))

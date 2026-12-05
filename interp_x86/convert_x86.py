@@ -36,15 +36,15 @@ def convert_instr(instr):
     match instr:
         case Instr(instr, args):
             return Tree(instr, [convert_arg(arg) for arg in args])
-        case Callq(func, args):
+        case Callq(func):
             return Tree('callq', [func])
-        case IndirectCallq(func, args):
+        case IndirectCallq(func):
             return Tree('indirect_callq', [convert_arg(func)])
         case Jump(label):
             return Tree('jmp', [label])
         case JumpIf(cc, label):
             return Tree('j' + cc, [label])
-        case TailJump(func, args):
+        case TailJump(func):
             return Tree('tail_jmp', [convert_arg(func)])
         case IndirectJump(func):
             return Tree('indirect_jmp', [convert_arg(func)])
