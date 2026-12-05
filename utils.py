@@ -13,7 +13,7 @@ builtin_functions = \
      'len',
      'array_len', 'array_load', 'array_store',
      'any_load', 'any_load_unsafe', 'any_store', 'any_store_unsafe',
-     'any_len', 'make_any',
+     'any_len', 'any_is_array', 'make_any',
      'exit',
      'is_tuple_proxy', 'project_tuple', 'proxy_tuple_load', 'proxy_tuple_len',
      'is_array_proxy', 'project_array', 'proxy_array_load', 'proxy_array_len',
@@ -1083,6 +1083,21 @@ class ProxiedList(Value):
 
     def __str__(self):
         return 'proxy[' + str(self.value) + ']'
+
+
+# The interpreters represent both tuples and arrays as Python lists; an
+# array is an Array, so that storing into a tuple through Any traps.
+class Array(list):
+    pass
+
+
+def is_array(v) -> bool:
+    return isinstance(v, (Array, ProxiedList))
+
+
+def check_index(aggregate, index):
+    if index >= len(aggregate):
+        raise TrappedError('index out of bounds')
 
 ################################################################################
 

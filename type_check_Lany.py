@@ -37,6 +37,9 @@ class TypeCheckLany(TypeCheckLlambda):
       case Call(Name('any_len'), [tup]):
         self.check_exp(tup, AnyType(), env)
         return IntType()
+      case Call(Name('any_is_array'), [tup]):
+        self.check_exp(tup, AnyType(), env)
+        return BoolType()
       case Call(Name('arity'), [fun]):
         ty = self.type_check_exp(fun, env)
         match ty:
