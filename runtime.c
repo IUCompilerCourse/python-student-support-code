@@ -51,6 +51,14 @@ static inline int is_vecof(int64_t tag) {
   return 1 & (tag >> TAG_VECOF_RSHIFT);
 }
 
+// An array proxy is a tuple whose tag has the proxy bit and also the
+// array bit (which tells proxy_vec_ref that the proxy is for an array),
+// so the collector lays out an object as an array only if its tag has
+// the array bit and not the proxy bit.
+static inline int is_array_object(int64_t tag) {
+  return is_vecof(tag) && !(1 & (tag >> TAG_ISPROXY_RSHIFT));
+}
+
 // Get the length field out of a vector's tag.
 // It is contained in bits [1,6].
 static inline int get_vector_length(int64_t tag){
@@ -73,7 +81,7 @@ static inline int64_t get_vecof_ptr_bitfield(int64_t tag){
 }
 
 int get_vec_length(int64_t tag){
-  if (is_vecof(tag))
+  if (is_array_object(tag))
     return get_vecof_length(tag);
   else
     return get_vector_length(tag);
@@ -162,8 +170,8 @@ void validate_vector(int64_t** scan_addr) {
   int64_t* data = scan_ptr + 1;
   *scan_addr = scan_ptr + len + 1;
   for (int i = 0; i != len; i++){
-    int elt_is_ptr = is_vecof(tag) ? get_vecof_ptr_bitfield(tag)
-                                   : (get_vec_ptr_bitfield(tag) >> i) & 1;
+    int elt_is_ptr = is_array_object(tag) ? get_vecof_ptr_bitfield(tag)
+                                          : (get_vec_ptr_bitfield(tag) >> i) & 1;
     int64_t* ptr = (int64_t*) data[i];
     if (elt_is_ptr && is_ptr(ptr)) {
       int64_t* real_ptr = to_ptr(ptr);
@@ -355,8 +363,8 @@ void process_vector(int64_t** scan_addr) {
   // Since this tag is already in tospace we know that it isn't
   // a forwarding pointer.
   int64_t tag = **scan_addr;
-  
-  if (is_vecof(tag)) {
+
+  if (is_array_object(tag)) {
     int len = get_vecof_length(tag);
     int eltsArePointers = get_vecof_ptr_bitfield(tag);
     int64_t* next_ptr = *scan_addr + len + 1;
