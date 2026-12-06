@@ -1096,7 +1096,7 @@ def is_array(v) -> bool:
 
 
 def check_index(aggregate, index):
-    if index >= len(aggregate):
+    if not 0 <= index < len(aggregate):
         raise TrappedError('index out of bounds')
 
 ################################################################################
