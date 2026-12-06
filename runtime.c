@@ -153,25 +153,22 @@ void initialize(uint64_t rootstack_size, uint64_t heap_size)
 
 }
 
+// Check that the pointers in the tuple or array at *scan_addr point
+// into fromspace, and advance *scan_addr past it.
 void validate_vector(int64_t** scan_addr) {
   int64_t* scan_ptr = *scan_addr;
   int64_t tag = *scan_ptr;
-  if (is_vecof(tag)) {
-    exit(EXIT_FAILURE);
-  } else {
-    unsigned char len = get_vector_length(tag);
-    int64_t isPtrBits = get_vec_ptr_bitfield(tag);
-    int64_t* data = scan_ptr + 1;
-    *scan_addr = scan_ptr + len + 1;
-    for (unsigned char i = 0; i != len; i++){
-      if ((isPtrBits >> i) & 1){
-        int64_t* ptr = (int64_t*) data[i];
-        if (is_ptr(ptr)) {
-          int64_t* real_ptr = to_ptr(ptr);
-          assert(real_ptr < fromspace_end);
-          assert(real_ptr >= fromspace_begin);
-        }
-      }
+  int len = get_vec_length(tag);
+  int64_t* data = scan_ptr + 1;
+  *scan_addr = scan_ptr + len + 1;
+  for (int i = 0; i != len; i++){
+    int elt_is_ptr = is_vecof(tag) ? get_vecof_ptr_bitfield(tag)
+                                   : (get_vec_ptr_bitfield(tag) >> i) & 1;
+    int64_t* ptr = (int64_t*) data[i];
+    if (elt_is_ptr && is_ptr(ptr)) {
+      int64_t* real_ptr = to_ptr(ptr);
+      assert(real_ptr < fromspace_end);
+      assert(real_ptr >= fromspace_begin);
     }
   }
 }
