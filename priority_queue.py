@@ -18,6 +18,10 @@ class PriorityQueue:
         obj = self.get_key_and_pos[key]
         heap_increase_key(self.heap, obj.position)
 
+    def decrease_key(self, key):
+        obj = self.get_key_and_pos[key]
+        max_heapify(self.heap, obj.position)
+
     def empty(self):
         return self.heap.heap_size == 0
 
@@ -165,5 +169,15 @@ if __name__ == "__main__":
     for i in range(5, 0, -1):
         k = Q.pop()
         assert L[k] == i + 2
+
+    # test decrease_key
+    Q = PriorityQueue(less)
+    for k, v in L.items():
+        Q.push(k)
+    L['c'] = 0
+    Q.decrease_key('c')
+    P = ['a', 'b', 'e', 'd', 'c']
+    for i in range(0, len(P)):
+        assert Q.pop() == P[i]
 
     print('passed all tests')
