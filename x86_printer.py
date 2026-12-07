@@ -5,7 +5,7 @@ from utils import dedent, indent, indent_stmt, label_name
 
 class X86Printer:
 
-    def X86Program(self, p):
+    def AsmProgram(self, p):
         result = ''
         if isinstance(p.body, dict):
             for (l,ss) in p.body.items():
@@ -30,10 +30,10 @@ class X86Printer:
     def Instr(self, i):
         return indent_stmt() + i.instr + ' ' + ', '.join(str(a) for a in i.args)
 
-    def Callq(self, i):
+    def DirectCall(self, i):
         return indent_stmt() + 'callq' + ' ' + label_name(i.func)
 
-    def IndirectCallq(self, i):
+    def IndirectCall(self, i):
         return indent_stmt() + 'callq' + ' *' + str(i.func)
 
     def JumpIf(self, i):

@@ -36,9 +36,9 @@ def convert_instr(instr):
     match instr:
         case Instr(instr, args):
             return Tree(instr, [convert_arg(arg) for arg in args])
-        case Callq(func):
+        case DirectCall(func):
             return Tree('callq', [func])
-        case IndirectCallq(func):
+        case IndirectCall(func):
             return Tree('indirect_callq', [convert_arg(func)])
         case Jump(label):
             return Tree('jmp', [label])

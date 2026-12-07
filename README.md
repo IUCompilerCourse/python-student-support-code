@@ -44,8 +44,9 @@ ldr x9, [x16, :lo12:free_ptr]        ldr x9, [x16, _free_ptr@PAGEOFF]
 To print Apple's flavor elsewhere, set
 `asm_ast.printers['arm'].apple = True`.
 
-The assembly syntax tree is shared by all architectures (`asm_ast.py`;
-`x86_ast.py` adds the x86-only `ByteReg`, and is still the module to import).
+The assembly syntax tree is shared by all architectures (`asm_ast.py`,
+which a compiler for RISC-V or ARM imports; a compiler for x86 imports
+`x86_ast.py`, which adds the x86-only `ByteReg`).
 Each architecture has a printer (`x86_printer.py`, `riscv_printer.py`,
 `arm_printer.py`), and `str()` of a node uses the printer of the
 architecture chosen by `arch`. On RISC-V and ARM, the operands of `Instr`
@@ -88,7 +89,7 @@ interp_dict = {
 Starting from the chapter on tuples, `interp_x86` needs to know how many
 variables each program or function spills to the root stack:
 
-* Up to Ltup, set the field `num_root_spills` of the `X86Program` to the
+* Up to Ltup, set the field `num_root_spills` of the `AsmProgram` to the
   number of tuple variables that have been spilled into the root stack.
 * Beginning with Lfun, set the field `num_root_spills` of every `FunctionDef`
   in the same way.

@@ -33,11 +33,11 @@ class asm_node:
         return repr(self)
 
 @dataclass
-class X86Program(asm_node):
+class AsmProgram(asm_node):
     body: dict[str, list[instr]] | list[instr]
 
 @dataclass
-class X86ProgramDefs:
+class AsmProgramDefs:
     defs: list[ast.FunctionDef]
 
     def __str__(self):
@@ -64,11 +64,11 @@ class Instr(instr):
         return self.args[-1]
 
 @dataclass(frozen=True, eq=False)
-class Callq(instr):
+class DirectCall(instr):
     func: str
 
 @dataclass(frozen=True, eq=False)
-class IndirectCallq(instr):
+class IndirectCall(instr):
     func: arg
 
 @dataclass(frozen=True, eq=False)
