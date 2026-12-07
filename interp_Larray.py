@@ -22,7 +22,7 @@ class InterpLarray(InterpLtup):
       case Subscript(tup, index, Load()):
         t = self.interp_exp(tup, env)
         n = self.interp_exp(index, env)
-        if n < len(t):
+        if 0 <= n < len(t):
           return t[n]
         else:
           raise TrappedError('array index out of bounds')
@@ -35,14 +35,14 @@ class InterpLarray(InterpLtup):
       case Call(Name('array_load'), [tup, index]):
         t = self.interp_exp(tup, env)
         n = self.interp_exp(index, env)
-        if n < len(t):
+        if 0 <= n < len(t):
           return t[n]
         else:
           raise TrappedError('array index out of bounds')
       case Call(Name('array_store'), [tup, index, value]):
         t = self.interp_exp(tup, env)
         n = self.interp_exp(index, env)
-        if n < len(t):
+        if 0 <= n < len(t):
           t[n] = self.interp_exp(value, env)
         else:
           raise TrappedError('array index out of bounds')
@@ -55,7 +55,7 @@ class InterpLarray(InterpLtup):
       case Assign([Subscript(tup, index)], value):
         t = self.interp_exp(tup, env)
         n = self.interp_exp(index, env)
-        if n < len(t):
+        if 0 <= n < len(t):
           t[n] = self.interp_exp(value, env)
         else:
           raise TrappedError('array index out of bounds')

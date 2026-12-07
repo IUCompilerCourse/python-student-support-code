@@ -31,14 +31,14 @@ class InterpCarray(InterpCtup):
       case Call(Name('array_load'), [tup, index]):
         t = self.interp_exp(tup, env)
         n = self.interp_exp(index, env)
-        if n < len(t):
+        if 0 <= n < len(t):
           return t[n]
         else:
           raise TrappedError('array index out of bounds')
       case Call(Name('array_store'), [tup, index, value]):
         tup = self.interp_exp(tup, env)
         index = self.interp_exp(index, env)
-        if index < len(tup):
+        if 0 <= index < len(tup):
           tup[index] = self.interp_exp(value, env)
         else:
           raise TrappedError('array index out of bounds')
