@@ -7,7 +7,7 @@ from utils import dedent, indent, indent_stmt
 
 class RiscVPrinter:
 
-    def X86Program(self, p):
+    def AsmProgram(self, p):
         blocks = p.body if isinstance(p.body, dict) else {'main': p.body}
         result = ''
         for (l, ss) in blocks.items():
@@ -22,10 +22,10 @@ class RiscVPrinter:
     def Instr(self, i):
         return indent_stmt() + i.instr + ' ' + ', '.join(str(a) for a in i.args)
 
-    def Callq(self, i):
+    def DirectCall(self, i):
         return indent_stmt() + 'call ' + i.func
 
-    def IndirectCallq(self, i):
+    def IndirectCall(self, i):
         return indent_stmt() + 'jalr ' + str(i.func)
 
     def Branch(self, i):

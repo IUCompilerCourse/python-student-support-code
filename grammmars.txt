@@ -40,10 +40,10 @@ X86_Var
 	  | Instr('negq',[arg])
 	  | Instr('pushq',[arg])
 	  | Instr('popq',[arg])
-	  | Callq(label)
+	  | DirectCall(label)
 	  | Instr('retq',[])
 	  | Jump(label) 
-    x86_Var ::= X86Program(instr∗)
+    x86_Var ::= AsmProgram(instr∗)
 
 
 X86_Int

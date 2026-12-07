@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from lark import Tree
 
 from utils import input_int, to_signed, add64, TrappedError
-from asm_ast import X86Program, X86ProgramDefs, Reg, Variable, Immediate, \
+from asm_ast import AsmProgram, AsmProgramDefs, Reg, Variable, Immediate, \
     Deref, Global
 
 
@@ -71,10 +71,10 @@ class Emulator:
 
     # Run a program given as a syntax tree and print its output.
     def run(self, program):
-        if isinstance(program, X86ProgramDefs):
+        if isinstance(program, AsmProgramDefs):
             # before prelude_and_conclusion: run the functions' blocks together
             self.functions = {d.name: getattr(d, 'num_root_spills', 0) for d in program.defs}
-            program = X86Program({l: ss for d in program.defs for (l, ss) in d.body.items()})
+            program = AsmProgram({l: ss for d in program.defs for (l, ss) in d.body.items()})
         output = self.eval_program(self.convert_program(program),
                                    getattr(program, 'num_root_spills', 0))
         for s in output:

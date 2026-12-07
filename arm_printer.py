@@ -23,7 +23,7 @@ class ArmPrinter:
     def symbol(self, name):
         return '_' + name if self.apple else name
 
-    def X86Program(self, p):
+    def AsmProgram(self, p):
         blocks = p.body if isinstance(p.body, dict) else {'main': p.body}
         result = ''
         for (l, ss) in blocks.items():
@@ -49,10 +49,10 @@ class ArmPrinter:
                 + str(args[1]) + ', lsl #' + str(args[2].value)
         return indent_stmt() + op + ' ' + ', '.join(str(a) for a in args)
 
-    def Callq(self, i):
+    def DirectCall(self, i):
         return indent_stmt() + 'bl ' + self.symbol(i.func)
 
-    def IndirectCallq(self, i):
+    def IndirectCall(self, i):
         return indent_stmt() + 'blr ' + str(i.func)
 
     def JumpIf(self, i):

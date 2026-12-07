@@ -47,9 +47,9 @@ class ArmEmulator(Emulator):
         match i:
             case Instr(op, args):
                 return Tree(op, list(args))
-            case Callq(f):
+            case DirectCall(f):
                 return Tree('bl', [f])
-            case IndirectCallq(f):
+            case IndirectCall(f):
                 return Tree('blr', [f])
             case Jump(label):
                 return Tree('b', [label])

@@ -88,7 +88,7 @@ interp_dict = {
 Starting from the chapter on tuples, `interp_x86` needs to know how many
 variables each program or function spills to the root stack:
 
-* Up to Ltup, set the field `num_root_spills` of the `X86Program` to the
+* Up to Ltup, set the field `num_root_spills` of the `AsmProgram` to the
   number of tuple variables that have been spilled into the root stack.
 * Beginning with Lfun, set the field `num_root_spills` of every `FunctionDef`
   in the same way.
