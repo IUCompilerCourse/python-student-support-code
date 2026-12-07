@@ -47,9 +47,18 @@ class X86Emulator(Emulator):
         'salq': lambda s, d: shiftl64(d, s),
     }
 
-    # condition code -> the values of EFLAGS (set by cmpq) for which it holds
+    # condition code -> the values of EFLAGS (set by cmpq) for which it holds.
+    # EFLAGS records the signed comparison; b (unsigned below) instead uses
+    # the carry flag CF, which cmpq sets when the destination is below the
+    # source as unsigned numbers.
     condition_flags = {'e': ['e'], 'ne': ['g', 'l'], 'l': ['l'],
-                       'le': ['l', 'e'], 'g': ['g'], 'ge': ['g', 'e']}
+                       'le': ['l', 'e'], 'g': ['g'], 'ge': ['g', 'e'],
+                       'b': None}
+
+    def holds(self, cc):
+        if cc == 'b':
+            return self.registers['CF']
+        return self.registers['EFLAGS'] in self.condition_flags[cc]
 
     # Run one instruction. Returns None to go on with the next instruction,
     # or else the instructions to continue with (RETURN to return).
@@ -79,7 +88,7 @@ class X86Emulator(Emulator):
             self.registers['rdx'] = n - q * d
 
         elif op[:4] == 'cmov' and op[4:-1] in self.condition_flags:
-            if self.registers['EFLAGS'] in self.condition_flags[op[4:-1]]:
+            if self.holds(op[4:-1]):
                 a1, a2 = instr.children
                 self.store_arg(a2, self.eval_arg(a1))
 
@@ -104,7 +113,7 @@ class X86Emulator(Emulator):
             return self.jump(str(instr.children[0]), blocks)
 
         elif op[0] == 'j' and op[1:] in self.condition_flags:
-            if self.registers['EFLAGS'] in self.condition_flags[op[1:]]:
+            if self.holds(op[1:]):
                 return self.jump(str(instr.children[0]), blocks)
 
         elif op[:3] == 'set' and op[3:] in self.condition_flags:
@@ -112,7 +121,7 @@ class X86Emulator(Emulator):
             if cc == 'ne':  # unlike jne, also when no comparison was made
                 holds = self.registers['EFLAGS'] != 'e'
             else:
-                holds = self.registers['EFLAGS'] in self.condition_flags[cc]
+                holds = self.holds(cc)
             self.store_arg(instr.children[0], 1 if holds else 0)
 
         elif op == 'callq':
@@ -126,6 +135,8 @@ class X86Emulator(Emulator):
             v1 = self.eval_arg(a1)
             v2 = self.eval_arg(a2)
 
+            if type(v1) == int and type(v2) == int:
+                self.registers['CF'] = to_unsigned(v2) < to_unsigned(v1)
             if v1 == v2:
                 self.registers['EFLAGS'] = 'e'
             elif type(v1) == int and type(v2) == int and v2 < v1:

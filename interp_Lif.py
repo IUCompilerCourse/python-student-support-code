@@ -14,6 +14,8 @@ class InterpLif(InterpLvar):
         return lambda x, y: x > y
       case GtE():
         return lambda x, y: x >= y
+      case ULt():
+        return lambda x, y: to_unsigned(x) < to_unsigned(y)
       case Eq():
         return lambda x, y: x == y
       case NotEq():

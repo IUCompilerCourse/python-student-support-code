@@ -77,7 +77,7 @@ class JumpIf(instr):
     label: str
 
 # RISC-V's compare and branch: if left cc right then jump to label, where
-# cc is eq, ne, lt or ge (beq, bne, blt, bge).
+# cc is eq, ne, lt, ge or ltu (beq, bne, blt, bge, bltu).
 @dataclass(frozen=True, eq=False)
 class Branch(instr):
     cc: str

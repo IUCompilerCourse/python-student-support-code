@@ -22,11 +22,13 @@ x86_parser = Lark(r"""
           | "jle" CNAME -> jle
           | "jg" CNAME -> jg
           | "jge" CNAME -> jge
+          | "jb" CNAME -> jb
           | "sete" arg -> sete
           | "setl" arg -> setl
           | "setle" arg -> setle
           | "setg" arg -> setg
           | "setge" arg -> setge
+          | "setb" arg -> setb
           | "movzbq" arg "," arg -> movzbq
           | "xorq" arg "," arg -> xorq
           | "andq" arg "," arg -> andq
@@ -84,11 +86,13 @@ x86_parser_instrs = Lark(r"""
           | "jle" CNAME -> jle
           | "jg" CNAME -> jg
           | "jge" CNAME -> jge
+          | "jb" CNAME -> jb
           | "sete" arg -> sete
           | "setl" arg -> setl
           | "setle" arg -> setle
           | "setg" arg -> setg
           | "setge" arg -> setge
+          | "setb" arg -> setb
           | "movzbq" arg "," arg -> movzbq
           | "xorq" arg "," arg -> xorq
           | "callq" CNAME -> callq

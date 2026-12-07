@@ -118,7 +118,8 @@ class TypeCheckLgrad(TypeCheckLlambda):
         return BoolType()
       case Compare(left, [cmp], [right]) \
           if isinstance(cmp, Lt) or isinstance(cmp, LtE) \
-             or isinstance(cmp, Gt) or isinstance(cmp, GtE):
+             or isinstance(cmp, Gt) or isinstance(cmp, GtE) \
+             or isinstance(cmp, ULt):
         left_type = self.type_check_exp(left, env)
         self.check_consistent(left_type, IntType(), left)
         right_type = self.type_check_exp(right, env)
