@@ -515,6 +515,19 @@ def repr_Is(self):
 Is.__repr__ = repr_Is
 
 
+# Unsigned less-than, written l <u r: compares the 64-bit representations of
+# l and r as unsigned numbers, so a negative number counts as greater than
+# every non-negative one. Python has no such operator; the compiler uses it
+# for the bounds check of array indexing, where i <u len holds exactly when
+# 0 <= i < len, because len is never negative.
+class ULt(cmpop):
+    def __str__(self):
+        return '<u'
+
+    def __repr__(self):
+        return 'ULt()'
+
+
 def str_Tuple(self):
     return '(' + ', '.join([str(e) for e in self.elts]) + ',)'
 

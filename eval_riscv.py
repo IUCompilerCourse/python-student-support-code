@@ -45,7 +45,8 @@ class RiscVEmulator(Emulator):
     del op
 
     branches = {'beq': lambda a, b: a == b, 'bne': lambda a, b: a != b,
-                'blt': lambda a, b: a < b, 'bge': lambda a, b: a >= b}
+                'blt': lambda a, b: a < b, 'bge': lambda a, b: a >= b,
+                'bltu': lambda a, b: to_unsigned(a) < to_unsigned(b)}
 
     @staticmethod
     def convert_instr(i):

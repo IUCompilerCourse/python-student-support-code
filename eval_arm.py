@@ -10,7 +10,7 @@ from lark import Tree
 from asm_ast import *
 from emulator import Emulator, RETURN
 from utils import add64, sub64, mul64, and64, or64, xor64, shiftl64, \
-    shiftra64, to_signed, trunc_div
+    shiftra64, to_signed, to_unsigned, trunc_div
 
 
 def interp_arm(program, check_regs=False):
@@ -40,7 +40,10 @@ class ArmEmulator(Emulator):
     # the conditions of cset and b.cond, on the operands of the last cmp
     conditions = {'eq': lambda a, b: a == b, 'ne': lambda a, b: a != b,
                   'lt': lambda a, b: a < b, 'le': lambda a, b: a <= b,
-                  'gt': lambda a, b: a > b, 'ge': lambda a, b: a >= b}
+                  'gt': lambda a, b: a > b, 'ge': lambda a, b: a >= b,
+                  # unsigned lower and higher
+                  'lo': lambda a, b: to_unsigned(a) < to_unsigned(b),
+                  'hi': lambda a, b: to_unsigned(a) > to_unsigned(b)}
 
     @staticmethod
     def convert_instr(i):
