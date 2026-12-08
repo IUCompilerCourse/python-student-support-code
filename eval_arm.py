@@ -1,9 +1,8 @@
 # The ARM (AArch64) instruction table of the emulator (emulator.py). It runs
 # the assembly syntax tree of a program, not assembly text, so it checks the
-# output of select_instructions, patch_instructions and
-# prelude_and_conclusion. Before patch_instructions, any operand may be a
-# register, an immediate, a stack location or a global
-# (add [x29, #-8], #40, #2).
+# output of select_instructions and prelude_and_conclusion. It accepts any
+# operand in any position, such as a stack location or a global
+# (add [x29, #-8], #40, #2), so it does not check the operand rules of ARM.
 
 from lark import Tree
 

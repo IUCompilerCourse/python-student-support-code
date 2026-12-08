@@ -33,51 +33,36 @@ class Compiler:
         pass                
 
     ############################################################################
+    # Allocate Registers
+    ############################################################################
+
+    # Give each variable a home, a location on the stack, and record it so
+    # that select_instructions can use it.
+    def allocate_registers(self, p: Module) -> Module:
+        # YOUR CODE HERE
+        pass
+
+    ############################################################################
     # Select Instructions
     ############################################################################
 
     # The expression e passed to select_arg should furthermore be an atom.
     # (But there is no type for atoms, so the type of e is given as expr.)
+    # A variable becomes its home.
     def select_arg(self, e: expr) -> arg:
         # YOUR CODE HERE
-        pass        
+        pass
 
+    # The instructions must follow the rules of x86: at most one operand
+    # of an instruction may be in memory, and an immediate must fit in 32
+    # bits, except in a movq to a register.
     def select_stmt(self, s: stmt) -> List[instr]:
         # YOUR CODE HERE
-        pass        
+        pass
 
     def select_instructions(self, p: Module) -> AsmProgram:
         # YOUR CODE HERE
-        pass        
-
-    ############################################################################
-    # Assign Homes
-    ############################################################################
-
-    def assign_homes_arg(self, a: arg, home: Dict[Variable, arg]) -> arg:
-        # YOUR CODE HERE
-        pass        
-
-    def assign_homes_instr(self, i: instr,
-                           home: Dict[Variable, arg]) -> instr:
-        # YOUR CODE HERE
-        pass        
-
-    def assign_homes(self, p: AsmProgram) -> AsmProgram:
-        # YOUR CODE HERE
-        pass        
-
-    ############################################################################
-    # Patch Instructions
-    ############################################################################
-
-    def patch_instr(self, i: instr) -> List[instr]:
-        # YOUR CODE HERE
-        pass        
-
-    def patch_instructions(self, p: AsmProgram) -> AsmProgram:
-        # YOUR CODE HERE
-        pass        
+        pass
 
     ############################################################################
     # Prelude & Conclusion
