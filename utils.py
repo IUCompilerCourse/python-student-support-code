@@ -1,5 +1,6 @@
 import os
 import sys
+import tempfile
 import traceback
 from sys import platform
 import ast
@@ -1244,27 +1245,47 @@ def use_arch(compiler) -> str:
     return arch
 
 
-# For each architecture: the command that links a program's assembly
-# ({} stands for the .s file) with the runtime into a.out, and the command
-# that runs a.out. RISC-V and ARM programs are built with clang for the
-# target (which uses the target's C library and linker) and run under qemu,
+# For each architecture: the C compiler for it, its extra options for
+# linking, and the emulator that runs its programs ('' if they run
+# natively). RISC-V and ARM programs are built with clang for the target
+# (which uses the target's C library and linker) and run under qemu,
 # except ARM programs on an Apple-silicon Mac, which are built and run
 # natively.
-def link_and_run_commands(arch: str) -> tuple[str, str]:
+def toolchain(arch: str) -> tuple[str, str, str]:
     import platform as host
-    import shlex
-    runtime_c = shlex.quote(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                         'runtime.c'))
-    static = ' -static ' + runtime_c + ' {} -o a.out'
     apple_arm = host.system() == 'Darwin' and host.machine() == 'arm64'
     return {
-        'x86': ('gcc -arch x86_64 runtime.o {}' if platform == 'darwin'
-                else 'gcc runtime.o {} -z noexecstack',
-                './a.out'),
-        'riscv': ('clang --target=riscv64-linux-gnu' + static, 'qemu-riscv64 ./a.out'),
-        'arm': ('gcc ' + runtime_c + ' {} -o a.out', './a.out') if apple_arm
-               else ('clang --target=aarch64-linux-gnu' + static, 'qemu-aarch64 ./a.out'),
+        'x86': ('gcc -arch x86_64', '', '') if platform == 'darwin'
+               else ('gcc', ' -z noexecstack', ''),
+        'riscv': ('clang --target=riscv64-linux-gnu', ' -static', 'qemu-riscv64 '),
+        'arm': ('gcc', '', '') if apple_arm
+               else ('clang --target=aarch64-linux-gnu', ' -static', 'qemu-aarch64 '),
     }[arch]
+
+
+# The runtime compiled for arch, runtime-<arch>.o next to runtime.c. It
+# is compiled the first time it is needed and again whenever runtime.c
+# changes, under a temporary name so that a run that is linking at the
+# same moment never sees half of it.
+def runtime_object(arch: str) -> str:
+    import subprocess
+    source = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'runtime.c')
+    obj = os.path.join(os.path.dirname(source), 'runtime-' + arch + '.o')
+    if not os.path.exists(obj) or os.path.getmtime(obj) < os.path.getmtime(source):
+        tmp = obj + '.' + str(os.getpid())
+        subprocess.run(toolchain(arch)[0].split() + ['-c', '-g', '-std=c99', source,
+                                                     '-o', tmp], check=True)
+        os.replace(tmp, obj)
+    return obj
+
+
+# The command that links the assembly file s with the runtime into the
+# executable exe, and the command that runs exe.
+def link_and_run_commands(arch: str, s: str, exe: str) -> tuple[str, str]:
+    import shlex
+    (cc, link_options, emulator) = toolchain(arch)
+    (runtime, s, exe) = map(shlex.quote, (runtime_object(arch), s, exe))
+    return (f'{cc}{link_options} {runtime} {s} -o {exe}', emulator + exe)
 
 
 tracing = False
@@ -1646,13 +1667,17 @@ def compile_and_test(compiler, compiler_name,
 
         total_passes += 1
 
-        # Link the program with the runtime and run it
-        (link, run) = link_and_run_commands(arch)
-        os.system(link.format(asm_filename))
+        # Link the program with the runtime into an executable of its own
+        # (tests run in parallel), run it and delete it
+        exe = os.path.abspath(program_root) + '.exe'
+        (link, run) = link_and_run_commands(arch, asm_filename, exe)
+        os.system(link)
         input_file = program_root + '.in'
         output_file = program_root + '.out'
         status = os.system(run + ' < ' + input_file + ' > ' + output_file)
         trapped = os.waitstatus_to_exitcode(status) == 255
+        if os.path.exists(exe):
+            os.remove(exe)
 
         result = os.system('diff' + ' -b ' + program_root + '.out ' \
                            + program_root + '.golden')
@@ -1789,6 +1814,42 @@ def run_one_test(test, lang, compiler, compiler_name,
         return (0, 0, 0)
 
 
+# Returns [job(x) for x in xs], running the jobs in parallel in as many
+# processes as there are processors. Each job's output (everything
+# written to file descriptor 1, by Python or by a command it runs) is
+# captured and printed in the order of xs. While tracing, the jobs run
+# one at a time in this process.
+_job = None
+
+
+def _captured(x):
+    with tempfile.TemporaryFile('w+') as f:
+        saved = os.dup(1)
+        os.dup2(f.fileno(), 1)
+        try:
+            result = _job(x)
+        finally:
+            sys.stdout.flush()
+            os.dup2(saved, 1)
+            os.close(saved)
+        f.seek(0)
+        return (result, f.read())
+
+
+def parallel_map(job, xs):
+    global _job
+    if tracing or len(xs) < 2:
+        return [job(x) for x in xs]
+    import multiprocessing
+    _job = job
+    sys.stdout.flush()  # or the processes would print it again
+    with multiprocessing.get_context('fork').Pool(min(len(xs), os.cpu_count())) as pool:
+        results = pool.map(_captured, xs, chunksize=1)
+    for (_, output) in results:
+        print(output, end='')
+    return [result for (result, _) in results]
+
+
 # Given the name of a language, a compiler, the compiler's name, a
 # type checker and interpreter for the language, and an interpreter
 # for the C intermediate language, test the compiler on all the tests
@@ -1806,18 +1867,15 @@ def run_tests(lang, compiler, compiler_name, type_check_dict, interp_dict):
         tests = [dirpath + t for t in tests]
         break
     # Compile and run each test program, comparing output to the golden file.
-    successful_passes = 0
-    total_passes = 0
-    successful_tests = 0
-    total_tests = 0
-    for test in tests:
-        (succ_passes, tot_passes, succ_test) = \
-            run_one_test(test, lang, compiler, compiler_name,
-                         type_check_dict, interp_dict)
-        successful_passes += succ_passes
-        total_passes += tot_passes
-        successful_tests += succ_test
-        total_tests += 1
+    runtime_object(use_arch(compiler))  # once, not by each process
+    results = parallel_map(lambda test: run_one_test(test, lang, compiler,
+                                                     compiler_name, type_check_dict,
+                                                     interp_dict),
+                           tests)
+    successful_passes = sum(r[0] for r in results)
+    total_passes = sum(r[1] for r in results)
+    successful_tests = sum(r[2] for r in results)
+    total_tests = len(tests)
 
     # Report the pass/fails
     print('tests: ' + repr(successful_tests) + '/' + repr(total_tests) \
