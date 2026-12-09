@@ -1808,8 +1808,9 @@ def run_one_test(test, lang, compiler, compiler_name,
         return (0, 0, 0)
 
 
-# Returns [job(x) for x in xs], running the jobs in parallel in as many
-# processes as there are processors. Each job's output (everything
+# Returns [job(x) for x in xs], running the jobs in parallel in half as
+# many processes as there are processors, which leaves the other half for
+# the rest of the machine. Each job's output (everything
 # written to file descriptor 1, by Python or by a command it runs) is
 # captured and printed in the order of xs. While tracing, the jobs run
 # one at a time in this process.
@@ -1837,7 +1838,8 @@ def parallel_map(job, xs):
     import multiprocessing
     _job = job
     sys.stdout.flush()  # or the processes would print it again
-    with multiprocessing.get_context('fork').Pool(min(len(xs), os.cpu_count())) as pool:
+    processes = min(len(xs), max(1, os.cpu_count() // 2))
+    with multiprocessing.get_context('fork').Pool(processes) as pool:
         results = pool.map(_captured, xs, chunksize=1)
     for (_, output) in results:
         print(output, end='')
