@@ -19,7 +19,6 @@ def interp_x86(program, check_regs = False):
 class X86Emulator(Emulator):
     stack_pointer = 'rsp'
     frame_pointer = 'rbp'
-    root_stack_register = 'r15'
     return_register = 'rax'
     arg_registers = ['rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9']
     callee_saves = ['rsp','rbp','rbx','r12','r13','r14'] # omit 'r15'
@@ -156,13 +155,6 @@ class X86Emulator(Emulator):
             v = self.eval_arg(instr.children[0])
             assert isinstance(v, FunPointer)
             self.call(v.fun_name, blocks, output)
-
-        elif op == 'tail_jmp':  # before prelude_and_conclusion
-            v = self.eval_arg(instr.children[0])
-            assert isinstance(v, FunPointer)
-            # emulated as a call followed by a return
-            self.call_function(v.fun_name, blocks, output)
-            return RETURN
 
         elif op == 'indirect_jmp':
             v = self.eval_arg(instr.children[0])

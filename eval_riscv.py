@@ -1,6 +1,6 @@
 # The RISC-V instruction table of the emulator (emulator.py). It runs the
 # assembly syntax tree of a program, not assembly text, so it checks the
-# output of select_instructions and prelude_and_conclusion. It accepts any
+# output of select_instructions. It accepts any
 # operand in any position, such as a stack location or a global
 # (add a0, -8(fp), 5), so it does not check the operand rules of RISC-V.
 
@@ -19,7 +19,6 @@ def interp_riscv(program, check_regs=False):
 class RiscVEmulator(Emulator):
     stack_pointer = 'sp'
     frame_pointer = 'fp'
-    root_stack_register = 's11'
     return_register = 'a0'
     arg_registers = ['a' + str(i) for i in range(8)]
     callee_saves = ['sp', 'fp'] + ['s' + str(i) for i in range(1, 11)]  # omit s11
@@ -61,8 +60,6 @@ class RiscVEmulator(Emulator):
                 return Tree('j', [label])
             case IndirectJump(target):
                 return Tree('jr', [target])
-            case TailJump(f):
-                return Tree('tail_jmp', [f])
             case Branch(cc, left, right, label):
                 return Tree('b' + cc, [left, right, label])
             case _:
@@ -91,10 +88,6 @@ class RiscVEmulator(Emulator):
             self.call(self.function(args[0]), blocks, output)
         elif op == 'jr':
             return blocks[self.function(args[0])]
-        elif op == 'tail_jmp':  # before prelude_and_conclusion
-            # emulated as a call followed by a return
-            self.call_function(self.function(args[0]), blocks, output)
-            return RETURN
         elif op == 'ret':
             return RETURN
         else:

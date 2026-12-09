@@ -54,13 +54,13 @@ are in the order of the assembly syntax, destination first
 
 The emulators `interp_riscv` in `eval_riscv.py` and `interp_arm` in
 `eval_arm.py` run the RISC-V and ARM programs produced by instruction
-selection and the prelude, as `interp_x86` does for x86 (see below).
+selection, as `interp_x86` does for x86 (see below).
 
 # Interpreting x86
 
 The x86 interpreter `interp_x86`, defined in the [`interp_x86`](interp_x86)
-directory, runs the x86 programs produced by every chapter's compiler, both
-the final x86 and the output of the select instructions pass. Its
+directory, runs the x86 programs produced by every chapter's compiler: the
+output of the select instructions pass, which is the final x86. Its
 architecture-independent core (memory, registers, calls and the runtime
 functions) is in `emulator.py`; the directory `interp_x86` holds the x86
 instruction table, parser and converter. Add `interp_x86` to your
@@ -74,14 +74,6 @@ interp_dict = {
     'select_instructions': interp_x86,
 }
 ```
-
-Starting from the chapter on tuples, `interp_x86` needs to know how many
-variables each program or function spills to the root stack:
-
-* Up to Ltup, set the field `num_root_spills` of the `AsmProgram` to the
-  number of tuple variables that have been spilled into the root stack.
-* Beginning with Lfun, set the field `num_root_spills` of every `FunctionDef`
-  in the same way.
 
 The interpreter's `collect` only enlarges the heap and never copies, so it
 won't reveal mistakes in how your compiler uses the root stack. The tests

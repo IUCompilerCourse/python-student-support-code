@@ -44,8 +44,6 @@ def convert_instr(instr):
             return Tree('jmp', [label])
         case JumpIf(cc, label):
             return Tree('j' + cc, [label])
-        case TailJump(func):
-            return Tree('tail_jmp', [convert_arg(func)])
         case IndirectJump(func):
             return Tree('indirect_jmp', [convert_arg(func)])
         case _:
