@@ -1360,11 +1360,12 @@ def test_pass(passname, interp_dict, program_root, ast,
         return 0  # ??
 
 
-# The passes between explicate_control (or remove_complex_operands) and
-# select_instructions that allocate registers on C: lower_calls and
-# allocate_registers, those of them that the compiler has.
-def allocation_on_C(compiler):
-    return [p for p in ['lower_calls', 'allocate_registers']
+# The passes on C between explicate_control (or remove_complex_operands)
+# and select_instructions: remove_jumps, and lower_calls and
+# allocate_registers, which allocate registers; those of them that the
+# compiler has.
+def passes_on_C(compiler):
+    return [p for p in ['remove_jumps', 'lower_calls', 'allocate_registers']
             if hasattr(compiler, p)]
 
 
@@ -1639,10 +1640,12 @@ def compile_and_test(compiler, compiler_name,
             test_pass(passname, interp_dict, program_root, program,
                       compiler_name)
 
-    for passname in allocation_on_C(compiler):
+    for passname in passes_on_C(compiler):
         trace('\n# ' + passname + '\n')
         program = getattr(compiler, passname)(program)
         trace(program)
+        if passname in type_check_dict.keys():
+            type_check_dict[passname](program)
         total_passes += 1
         successful_passes += \
             test_pass(passname, interp_dict, program_root, program,
@@ -1772,7 +1775,7 @@ def compile(compiler, compiler_name, type_check_L, type_check_C,
     if type_check_C:
         type_check_C(program)
 
-    for passname in allocation_on_C(compiler):
+    for passname in passes_on_C(compiler):
         trace('\n# ' + passname + '\n')
         program = getattr(compiler, passname)(program)
         trace_ast_and_concrete(program)

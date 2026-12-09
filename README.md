@@ -79,6 +79,14 @@ The interpreter's `collect` only enlarges the heap and never copies, so it
 won't reveal mistakes in how your compiler uses the root stack. The tests
 that run your compiled program with `runtime.c` will.
 
+# Remove Jumps
+
+If your compiler has a `remove_jumps` pass (the challenge of the
+Booleans chapter), the test harness runs it on C right after
+`explicate_control` and checks its output with the C type checker and
+interpreter that you give for `remove_jumps` in `typecheck_dict` and
+`interp_dict`, usually the ones for `explicate_control`.
+
 # Allocating registers on C
 
 A compiler allocates registers on C, before instruction selection, so that
