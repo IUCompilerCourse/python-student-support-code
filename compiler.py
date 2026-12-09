@@ -60,15 +60,8 @@ class Compiler:
         # YOUR CODE HERE
         pass
 
+    # Also emits the prelude and the conclusion of main.
     def select_instructions(self, p: Module) -> AsmProgram:
         # YOUR CODE HERE
         pass
-
-    ############################################################################
-    # Prelude & Conclusion
-    ############################################################################
-
-    def prelude_and_conclusion(self, p: AsmProgram) -> AsmProgram:
-        # YOUR CODE HERE
-        pass        
 

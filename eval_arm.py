@@ -1,6 +1,6 @@
 # The ARM (AArch64) instruction table of the emulator (emulator.py). It runs
 # the assembly syntax tree of a program, not assembly text, so it checks the
-# output of select_instructions and prelude_and_conclusion. It accepts any
+# output of select_instructions. It accepts any
 # operand in any position, such as a stack location or a global
 # (add [x29, #-8], #40, #2), so it does not check the operand rules of ARM.
 
@@ -19,7 +19,6 @@ def interp_arm(program, check_regs=False):
 class ArmEmulator(Emulator):
     stack_pointer = 'sp'
     frame_pointer = 'x29'
-    root_stack_register = 'x28'
     return_register = 'x0'
     arg_registers = ['x' + str(i) for i in range(8)]
     callee_saves = ['sp', 'x29'] + ['x' + str(i) for i in range(19, 28)]  # omit x28
@@ -59,8 +58,6 @@ class ArmEmulator(Emulator):
                 return Tree('b.cond', [cc, label])
             case IndirectJump(target):
                 return Tree('br', [target])
-            case TailJump(f):
-                return Tree('tail_jmp', [f])
             case _:
                 raise Exception('convert_instr: unhandled ' + repr(i))
 
@@ -133,10 +130,6 @@ class ArmEmulator(Emulator):
             self.call(self.function(args[0]), blocks, output)
         elif op == 'br':
             return blocks[self.function(args[0])]
-        elif op == 'tail_jmp':  # before prelude_and_conclusion
-            # emulated as a call followed by a return
-            self.call_function(self.function(args[0]), blocks, output)
-            return RETURN
         elif op == 'ret':
             return RETURN
         else:

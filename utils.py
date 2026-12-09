@@ -1654,13 +1654,7 @@ def compile_and_test(compiler, compiler_name,
             test_pass(passname, interp_dict, program_root, program,
                       compiler_name)
 
-    passname = 'prelude_and_conclusion'
-    if hasattr(compiler, passname):
-        trace('\n# ' + passname + '\n')
-        program = compiler.prelude_and_conclusion(program)
-        trace(program)
-        trace("")
-
+        # select_instructions produces the final program
         asm_filename = program_root + ".s"
         with open(asm_filename, "w") as dest:
             dest.write(str(program))
@@ -1781,10 +1775,6 @@ def compile(compiler, compiler_name, type_check_L, type_check_C,
 
     trace('\n# select instructions\n')
     x86 = compiler.select_instructions(program)
-    trace_ast_and_concrete(x86)
-
-    trace('\n# prelude and conclusion\n')
-    x86 = compiler.prelude_and_conclusion(x86)
     trace_ast_and_concrete(x86)
 
     # Output x86 program to the .s file

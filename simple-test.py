@@ -117,9 +117,6 @@ if __name__ == "__main__":
       program_ast = C.select_instructions(program_ast)
       interp_and_check(program_filename, program_ast,
                        interp_x86, 'select instructions')
-
-      # Prelude and Conclusion
-      program_ast = C.prelude_and_conclusion(program_ast)
       execute_and_check(program_filename, program_ast)
 
       print()

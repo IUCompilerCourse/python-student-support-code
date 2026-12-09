@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import ast
 from dataclasses import dataclass
 from typing import Iterable
 
@@ -35,13 +34,6 @@ class asm_node:
 @dataclass
 class AsmProgram(asm_node):
     body: dict[str, list[instr]] | list[instr]
-
-@dataclass
-class AsmProgramDefs:
-    defs: list[ast.FunctionDef]
-
-    def __str__(self):
-        return "\n".join([str(d) for d in self.defs])
 
 class instr(asm_node): ...
 class arg(asm_node): ...
@@ -92,10 +84,6 @@ class Jump(instr):
 @dataclass(frozen=True, eq=False)
 class IndirectJump(instr):
     target: location
-
-@dataclass(frozen=True, eq=False)
-class TailJump(instr):
-    func: arg
 
 @dataclass(frozen=True)
 class Variable(location):

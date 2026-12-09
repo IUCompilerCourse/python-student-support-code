@@ -12,8 +12,7 @@ from dataclasses import dataclass
 from lark import Tree
 
 from utils import input_int, to_signed, add64, TrappedError
-from asm_ast import AsmProgram, AsmProgramDefs, Reg, Variable, Immediate, \
-    Deref, Global
+from asm_ast import Reg, Variable, Immediate, Deref, Global
 
 
 @dataclass
@@ -32,9 +31,9 @@ RETURN = ()
 # The emulator's memory, registers, labels, calls and runtime functions
 # (read_int, print_int, the garbage collector's hooks, the tuple, array and
 # proxy functions of runtime.c). A subclass per architecture supplies
-#  * the register names: stack_pointer, frame_pointer, root_stack_register,
-#    return_register, arg_registers, callee_saves (checked when check_regs
-#    is set; the stack and frame pointers start at 1000), caller_saves
+#  * the register names: stack_pointer, frame_pointer, return_register,
+#    arg_registers, callee_saves (checked when check_regs is set; the
+#    stack and frame pointers start at 1000), caller_saves
 #    (trashed by runtime calls when check_regs is set), and
 #    return_address_bytes (pushed on the stack by a call);
 #  * execute(instr, blocks, output), its instruction table;
@@ -56,9 +55,6 @@ class Emulator:
         for r,v in zip(self.callee_saves, self.initial_callee_save_values):
             self.registers[r] = v
         self.global_vals = {}
-        # function name -> num_root_spills, for programs that are lists of
-        # functions without their prelude and conclusion
-        self.functions = {}
 
     def log(self, s):
         if self.logging:
@@ -71,12 +67,7 @@ class Emulator:
 
     # Run a program given as a syntax tree and print its output.
     def run(self, program):
-        if isinstance(program, AsmProgramDefs):
-            # before prelude_and_conclusion: run the functions' blocks together
-            self.functions = {d.name: getattr(d, 'num_root_spills', 0) for d in program.defs}
-            program = AsmProgram({l: ss for d in program.defs for (l, ss) in d.body.items()})
-        output = self.eval_program(self.convert_program(program),
-                                   getattr(program, 'num_root_spills', 0))
+        output = self.eval_program(self.convert_program(program))
         for s in output:
             print(s, end='')
 
@@ -95,32 +86,10 @@ class Emulator:
             'fromspace_end': fromspace_begin + heap_size
         }
 
-    # Stack space given to each call of a function without a prelude
-    frame_size = 8 * 1024
-
-    def call_function(self, f, blocks, output):
-        # Do the work of f's (missing) prelude and conclusion: give the call
-        # its own variables, stack frame and root-stack slots, and restore
-        # the callee-saved registers when it returns.
-        sp, rs = self.stack_pointer, self.root_stack_register
-        saved = {r: self.registers[r] for r in self.callee_saves + [rs]}
-        saved_variables = self.variables
-        self.variables = defaultdict(lambda: None)
-        self.registers[sp] -= self.return_address_bytes
-        self.registers[self.frame_pointer] = self.registers[sp]
-        self.registers[sp] -= self.frame_size
-        self.registers[rs] += 8 * self.functions[f]
-        self.eval_instrs(blocks[f + '.start'], blocks, output)
-        self.registers.update(saved)
-        self.variables = saved_variables
-
     def call(self, f, blocks, output):
-        if f in self.functions:
-            self.call_function(f, blocks, output)
-        else:
-            self.registers[self.stack_pointer] -= self.return_address_bytes
-            self.eval_instrs(blocks[f], blocks, output)
-            self.registers[self.stack_pointer] += self.return_address_bytes
+        self.registers[self.stack_pointer] -= self.return_address_bytes
+        self.eval_instrs(blocks[f], blocks, output)
+        self.registers[self.stack_pointer] += self.return_address_bytes
 
     # A call of a label: a runtime function or a block of the program.
     def call_label(self, target, blocks, output):
@@ -192,8 +161,6 @@ class Emulator:
     def jump(self, target, blocks):
         if target in blocks.keys():
             return blocks[target]
-        elif target.endswith('conclusion'):  # before prelude_and_conclusion
-            return RETURN
         else:
             raise Exception('jump to invalid target ' + target)
 
@@ -306,7 +273,7 @@ class Emulator:
             case _:
                 raise RuntimeError(f'Unknown destination: {a}')
 
-    def eval_program(self, p, num_root_spills=0):
+    def eval_program(self, p):
         assert p.data == 'prog'
         blocks = {}
         output = []
@@ -321,26 +288,8 @@ class Emulator:
 
         self.log('========== STARTING EXECUTION ==============================')
 
-        # start evaluating at "main", or at "start" or the function main
-        # before prelude_and_conclusion
-        if 'main' in blocks.keys():
-            self.eval_instrs(blocks['main'], blocks,
-                             output)
-        else:
-            # Set up the heap and root stack as main would, like the Racket
-            # emulator does.
-            rs = self.root_stack_register
-            self.initialize(2 ** 16, 2 ** 16)
-            self.registers[rs] = self.global_vals['rootstack_begin']
-            if self.functions:
-                for f in self.functions:
-                    self.global_vals[f] = FunPointer(f)
-                self.call_function('main', blocks, output)
-            elif 'start' in blocks.keys():
-                self.registers[rs] += 8 * num_root_spills
-                self.eval_instrs(blocks['start'], blocks,
-                                 output)
-
+        # start evaluating at "main"
+        self.eval_instrs(blocks['main'], blocks, output)
 
         self.log('FINAL STATE:')
         if self.logging:

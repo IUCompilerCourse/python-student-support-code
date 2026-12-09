@@ -45,9 +45,6 @@ class X86Printer:
     def IndirectJump(self, i):
         return indent_stmt() + 'jmp *' + str(i.target)
 
-    def TailJump(self, i):
-        return indent_stmt() + 'tailjmp ' + str(i.func)
-
     def Variable(self, a):
         return a.id
 
