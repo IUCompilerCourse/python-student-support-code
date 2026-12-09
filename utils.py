@@ -1371,6 +1371,10 @@ def allocation_on_C(compiler):
 def compile_and_test(compiler, compiler_name,
                      type_check_dict, interp_dict,
                      program_filename):
+    # Each test numbers its names from 0, so that its output does not
+    # depend on which tests ran before it in this process.
+    global name_id
+    name_id = 0
     total_passes = 0
     successful_passes = 0
     successful_test = 0
