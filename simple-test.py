@@ -1,6 +1,5 @@
 import os
 import sys
-from sys import platform
 import ast
 from ast import parse
 
@@ -10,7 +9,7 @@ sys.path.append('../python-student-support-code/interp_x86')
 import compiler
 from interp_Lvar import interp_Lvar
 from interp_x86.eval_x86 import interp_x86
-from utils import is_python_extension
+from utils import is_python_extension, link_and_run_commands
 
 # The interp_and_check function runs the interpreter on the program
 # AST and compares the output to the expected output in the golden file.
@@ -49,14 +48,12 @@ def execute_and_check(program_filename, program_ast):
       dest.write(str(program_ast))
 
   # Create the executable, linking with the runtime
-  if platform == 'darwin':
-      os.system('gcc -arch x86_64 runtime.o ' + x86_filename)
-  else:
-      os.system('gcc runtime.o ' + x86_filename)
-      
+  (link, run) = link_and_run_commands('x86', x86_filename, './a.out')
+  os.system(link)
+
   input_file = program_root + '.in'
   output_file = program_root + '.out'
-  os.system('./a.out < ' + input_file + ' > ' + output_file)
+  os.system(run + ' < ' + input_file + ' > ' + output_file)
   result = os.system('diff' + ' -b ' + program_root + '.out ' \
                      + program_root + '.golden')
   if result == 0:

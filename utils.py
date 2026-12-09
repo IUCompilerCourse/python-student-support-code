@@ -1244,27 +1244,47 @@ def use_arch(compiler) -> str:
     return arch
 
 
-# For each architecture: the command that links a program's assembly
-# ({} stands for the .s file) with the runtime into a.out, and the command
-# that runs a.out. RISC-V and ARM programs are built with clang for the
-# target (which uses the target's C library and linker) and run under qemu,
+# For each architecture: the C compiler for it, its extra options for
+# linking, and the emulator that runs its programs ('' if they run
+# natively). RISC-V and ARM programs are built with clang for the target
+# (which uses the target's C library and linker) and run under qemu,
 # except ARM programs on an Apple-silicon Mac, which are built and run
 # natively.
-def link_and_run_commands(arch: str) -> tuple[str, str]:
+def toolchain(arch: str) -> tuple[str, str, str]:
     import platform as host
-    import shlex
-    runtime_c = shlex.quote(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                         'runtime.c'))
-    static = ' -static ' + runtime_c + ' {} -o a.out'
     apple_arm = host.system() == 'Darwin' and host.machine() == 'arm64'
     return {
-        'x86': ('gcc -arch x86_64 runtime.o {}' if platform == 'darwin'
-                else 'gcc runtime.o {} -z noexecstack',
-                './a.out'),
-        'riscv': ('clang --target=riscv64-linux-gnu' + static, 'qemu-riscv64 ./a.out'),
-        'arm': ('gcc ' + runtime_c + ' {} -o a.out', './a.out') if apple_arm
-               else ('clang --target=aarch64-linux-gnu' + static, 'qemu-aarch64 ./a.out'),
+        'x86': ('gcc -arch x86_64', '', '') if platform == 'darwin'
+               else ('gcc', ' -z noexecstack', ''),
+        'riscv': ('clang --target=riscv64-linux-gnu', ' -static', 'qemu-riscv64 '),
+        'arm': ('gcc', '', '') if apple_arm
+               else ('clang --target=aarch64-linux-gnu', ' -static', 'qemu-aarch64 '),
     }[arch]
+
+
+# The runtime compiled for arch, runtime-<arch>.o next to runtime.c. It
+# is compiled the first time it is needed and again whenever runtime.c
+# changes, under a temporary name so that a run that is linking at the
+# same moment never sees half of it.
+def runtime_object(arch: str) -> str:
+    import subprocess
+    source = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'runtime.c')
+    obj = os.path.join(os.path.dirname(source), 'runtime-' + arch + '.o')
+    if not os.path.exists(obj) or os.path.getmtime(obj) < os.path.getmtime(source):
+        tmp = obj + '.' + str(os.getpid())
+        subprocess.run(toolchain(arch)[0].split() + ['-c', '-g', '-std=c99', source,
+                                                     '-o', tmp], check=True)
+        os.replace(tmp, obj)
+    return obj
+
+
+# The command that links the assembly file s with the runtime into the
+# executable exe, and the command that runs exe.
+def link_and_run_commands(arch: str, s: str, exe: str) -> tuple[str, str]:
+    import shlex
+    (cc, link_options, emulator) = toolchain(arch)
+    (runtime, s, exe) = map(shlex.quote, (runtime_object(arch), s, exe))
+    return (f'{cc}{link_options} {runtime} {s} -o {exe}', emulator + exe)
 
 
 tracing = False
@@ -1647,8 +1667,8 @@ def compile_and_test(compiler, compiler_name,
         total_passes += 1
 
         # Link the program with the runtime and run it
-        (link, run) = link_and_run_commands(arch)
-        os.system(link.format(asm_filename))
+        (link, run) = link_and_run_commands(arch, asm_filename, './a.out')
+        os.system(link)
         input_file = program_root + '.in'
         output_file = program_root + '.out'
         status = os.system(run + ' < ' + input_file + ' > ' + output_file)

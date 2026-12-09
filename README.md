@@ -2,19 +2,12 @@
 
 Support code for students (Python version).
 
-The `runtime.c` file needs to be compiled by doing the following
-```
-   gcc -c -g -std=c99 runtime.c
-```
-This will produce a file named `runtime.o`. The -g flag is to tell the
-compiler to produce debug information that you may need to use
-the gdb (or lldb) debugger.
-
-On a Mac with an M1 (ARM) processor, use the `-arch x86_64` flag to
-compile the runtime:
-```
-   gcc -c -g -std=c99 -arch x86_64 runtime.c
-```
+The test harness compiles `runtime.c` for the target architecture the
+first time it needs it, into `runtime-x86.o`, `runtime-riscv.o` or
+`runtime-arm.o` next to `runtime.c`, and again whenever `runtime.c`
+changes. It is compiled with `-g`, so you can use the gdb (or lldb)
+debugger on your compiled programs. On a Mac, x86 programs are built with
+`gcc -arch x86_64`.
 
 # Choosing the architecture
 
