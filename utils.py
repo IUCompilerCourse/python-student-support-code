@@ -1,5 +1,6 @@
 import os
 import sys
+import tempfile
 import traceback
 from sys import platform
 import ast
@@ -1666,13 +1667,17 @@ def compile_and_test(compiler, compiler_name,
 
         total_passes += 1
 
-        # Link the program with the runtime and run it
-        (link, run) = link_and_run_commands(arch, asm_filename, './a.out')
+        # Link the program with the runtime into an executable of its own
+        # (tests run in parallel), run it and delete it
+        exe = os.path.abspath(program_root) + '.exe'
+        (link, run) = link_and_run_commands(arch, asm_filename, exe)
         os.system(link)
         input_file = program_root + '.in'
         output_file = program_root + '.out'
         status = os.system(run + ' < ' + input_file + ' > ' + output_file)
         trapped = os.waitstatus_to_exitcode(status) == 255
+        if os.path.exists(exe):
+            os.remove(exe)
 
         result = os.system('diff' + ' -b ' + program_root + '.out ' \
                            + program_root + '.golden')
@@ -1809,6 +1814,42 @@ def run_one_test(test, lang, compiler, compiler_name,
         return (0, 0, 0)
 
 
+# Returns [job(x) for x in xs], running the jobs in parallel in as many
+# processes as there are processors. Each job's output (everything
+# written to file descriptor 1, by Python or by a command it runs) is
+# captured and printed in the order of xs. While tracing, the jobs run
+# one at a time in this process.
+_job = None
+
+
+def _captured(x):
+    with tempfile.TemporaryFile('w+') as f:
+        saved = os.dup(1)
+        os.dup2(f.fileno(), 1)
+        try:
+            result = _job(x)
+        finally:
+            sys.stdout.flush()
+            os.dup2(saved, 1)
+            os.close(saved)
+        f.seek(0)
+        return (result, f.read())
+
+
+def parallel_map(job, xs):
+    global _job
+    if tracing or len(xs) < 2:
+        return [job(x) for x in xs]
+    import multiprocessing
+    _job = job
+    sys.stdout.flush()  # or the processes would print it again
+    with multiprocessing.get_context('fork').Pool(min(len(xs), os.cpu_count())) as pool:
+        results = pool.map(_captured, xs, chunksize=1)
+    for (_, output) in results:
+        print(output, end='')
+    return [result for (result, _) in results]
+
+
 # Given the name of a language, a compiler, the compiler's name, a
 # type checker and interpreter for the language, and an interpreter
 # for the C intermediate language, test the compiler on all the tests
@@ -1826,18 +1867,15 @@ def run_tests(lang, compiler, compiler_name, type_check_dict, interp_dict):
         tests = [dirpath + t for t in tests]
         break
     # Compile and run each test program, comparing output to the golden file.
-    successful_passes = 0
-    total_passes = 0
-    successful_tests = 0
-    total_tests = 0
-    for test in tests:
-        (succ_passes, tot_passes, succ_test) = \
-            run_one_test(test, lang, compiler, compiler_name,
-                         type_check_dict, interp_dict)
-        successful_passes += succ_passes
-        total_passes += tot_passes
-        successful_tests += succ_test
-        total_tests += 1
+    runtime_object(use_arch(compiler))  # once, not by each process
+    results = parallel_map(lambda test: run_one_test(test, lang, compiler,
+                                                     compiler_name, type_check_dict,
+                                                     interp_dict),
+                           tests)
+    successful_passes = sum(r[0] for r in results)
+    total_passes = sum(r[1] for r in results)
+    successful_tests = sum(r[2] for r in results)
+    total_tests = len(tests)
 
     # Report the pass/fails
     print('tests: ' + repr(successful_tests) + '/' + repr(total_tests) \
