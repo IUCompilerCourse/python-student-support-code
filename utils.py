@@ -1339,14 +1339,10 @@ def test_pass(passname, interp_dict, program_root, ast,
         return 0  # ??
 
 
-# The passes, between explicate_control and select_instructions, of a
-# compiler that allocates registers on C: lower_calls and
-# allocate_registers, those of them that it has. A compiler with
-# assign_homes allocates registers after instruction selection instead,
-# and allocate_registers may then be a helper function of assign_homes.
+# The passes between explicate_control (or remove_complex_operands) and
+# select_instructions that allocate registers on C: lower_calls and
+# allocate_registers, those of them that the compiler has.
 def allocation_on_C(compiler):
-    if hasattr(compiler, 'assign_homes'):
-        return []
     return [p for p in ['lower_calls', 'allocate_registers']
             if hasattr(compiler, p)]
 
@@ -1637,26 +1633,6 @@ def compile_and_test(compiler, compiler_name,
             test_pass(passname, interp_dict, program_root, program,
                       compiler_name)
 
-    passname = 'assign_homes'
-    if hasattr(compiler, passname):
-        trace('\n# ' + passname + '\n')
-        program = compiler.assign_homes(program)
-        trace(program)
-        total_passes += 1
-        successful_passes += \
-            test_pass(passname, interp_dict, program_root, program,
-                      compiler_name)
-
-    passname = 'patch_instructions'
-    if hasattr(compiler, passname):
-        trace('\n# ' + passname + '\n')
-        program = compiler.patch_instructions(program)
-        trace(program)
-        total_passes += 1
-        successful_passes += \
-            test_pass(passname, interp_dict, program_root, program,
-                      compiler_name)
-
     passname = 'prelude_and_conclusion'
     if hasattr(compiler, passname):
         trace('\n# ' + passname + '\n')
@@ -1780,15 +1756,6 @@ def compile(compiler, compiler_name, type_check_L, type_check_C,
 
     trace('\n# select instructions\n')
     x86 = compiler.select_instructions(program)
-    trace_ast_and_concrete(x86)
-
-    if hasattr(compiler, 'assign_homes'):
-        trace('\n# assign homes\n')
-        x86 = compiler.assign_homes(x86)
-        trace_ast_and_concrete(x86)
-
-    trace('\n# patch instructions\n')
-    x86 = compiler.patch_instructions(x86)
     trace_ast_and_concrete(x86)
 
     trace('\n# prelude and conclusion\n')

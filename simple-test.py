@@ -111,20 +111,15 @@ if __name__ == "__main__":
       # Move up each pass once it is completed 
       
 
+      # Allocate Registers
+      program_ast = C.allocate_registers(program_ast)
+      interp_and_check(program_filename, program_ast,
+                       interp_Lvar, 'allocate registers')
+
       # Select Instructions
       program_ast = C.select_instructions(program_ast)
       interp_and_check(program_filename, program_ast,
                        interp_x86, 'select instructions')
-
-      # Assign Homes
-      program_ast = C.assign_homes(program_ast)
-      interp_and_check(program_filename, program_ast,
-                       interp_x86, 'assign homes')
-
-      # Patch Instruction 
-      program_ast = C.patch_instructions(program_ast)
-      interp_and_check(program_filename, program_ast,
-                       interp_x86, 'patch instructions')
 
       # Prelude and Conclusion
       program_ast = C.prelude_and_conclusion(program_ast)

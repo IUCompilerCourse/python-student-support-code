@@ -1,8 +1,8 @@
 # The RISC-V instruction table of the emulator (emulator.py). It runs the
 # assembly syntax tree of a program, not assembly text, so it checks the
-# output of select_instructions, patch_instructions and
-# prelude_and_conclusion. Before patch_instructions, any operand may be a
-# register, an immediate, a stack location or a global (add a0, -8(fp), 5).
+# output of select_instructions and prelude_and_conclusion. It accepts any
+# operand in any position, such as a stack location or a global
+# (add a0, -8(fp), 5), so it does not check the operand rules of RISC-V.
 
 from lark import Tree
 

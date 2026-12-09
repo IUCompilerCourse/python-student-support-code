@@ -61,19 +61,17 @@ are in the order of the assembly syntax, destination first
 
 The emulators `interp_riscv` in `eval_riscv.py` and `interp_arm` in
 `eval_arm.py` run the RISC-V and ARM programs produced by instruction
-selection, patching and the prelude, as `interp_x86` does for x86 (see
-below).
+selection and the prelude, as `interp_x86` does for x86 (see below).
 
 # Interpreting x86
 
 The x86 interpreter `interp_x86`, defined in the [`interp_x86`](interp_x86)
 directory, runs the x86 programs produced by every chapter's compiler, both
-the final x86 and the x86-like languages produced by the select instructions,
-assign homes and patch instructions passes. Its architecture-independent
-core (memory, registers, calls and the runtime functions) is in
-`emulator.py`; the directory `interp_x86` holds the x86 instruction table,
-parser and converter. Add `interp_x86` to your `interp_dict` for those
-passes:
+the final x86 and the output of the select instructions pass. Its
+architecture-independent core (memory, registers, calls and the runtime
+functions) is in `emulator.py`; the directory `interp_x86` holds the x86
+instruction table, parser and converter. Add `interp_x86` to your
+`interp_dict` for that pass:
 
 ```
 from eval_x86 import interp_x86
@@ -81,8 +79,6 @@ from eval_x86 import interp_x86
 interp_dict = {
     ...
     'select_instructions': interp_x86,
-    'assign_homes': interp_x86,
-    'patch_instructions': interp_x86,
 }
 ```
 
@@ -100,14 +96,16 @@ that run your compiled program with `runtime.c` will.
 
 # Allocating registers on C
 
-A compiler may allocate registers on C instead of on x86. It then has the
-passes `lower_calls` (calls pass their arguments and results in registers,
-which appear in C as names such as `%rdi` or `%a0`) and `allocate_registers`
-(each variable is renamed to its home) between `explicate_control` and
-`select_instructions`, and no `assign_homes`. The harness runs these passes
-only for a compiler without `assign_homes`. `interp_Creg` makes an
-interpreter for their output from the chapter's C interpreter: registers are
-shared by caller and callee, and a call destroys the caller-saved registers.
+A compiler allocates registers on C, before instruction selection, so that
+`select_instructions` knows the home of each variable and produces
+instructions that follow the rules of the architecture. The passes
+`lower_calls` (calls pass their arguments and results in registers, which
+appear in C as names such as `%rdi` or `%a0`) and `allocate_registers`
+(each variable is renamed to its home) come between `explicate_control`
+(or `remove_complex_operands`) and `select_instructions`. `interp_Creg`
+makes an interpreter for their output from the chapter's C interpreter:
+registers are shared by caller and callee, and a call destroys the
+caller-saved registers.
 
 ```
 from interp_Creg import interp_Creg
