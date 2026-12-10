@@ -348,12 +348,14 @@ Call.__repr__ = repr_Call
 
 
 def str_If(self):
-    header = indent_stmt() + 'if ' + str(self.test) + ':\n'
+    header = indent_stmt() + 'if ' + str(self.test) + ':'
+    els_header = indent_stmt() + 'else:'
     indent()
     thn = str_stmts(self.body)
     els = str_stmts(self.orelse)
     dedent()
-    return header + thn + '\n' + indent_stmt() + 'else:\n' + els
+    # an empty branch prints no line
+    return '\n'.join([l for l in [header, thn, els_header, els] if l])
 
 
 If.__str__ = str_If
@@ -383,11 +385,11 @@ IfExp.__repr__ = repr_IfExp
 
 
 def str_While(self):
-    header = indent_stmt() + 'while ' + str(self.test) + ':\n'
+    header = indent_stmt() + 'while ' + str(self.test) + ':'
     indent()
     body = str_stmts(self.body)
     dedent()
-    return header + body
+    return '\n'.join([l for l in [header, body] if l])
 
 
 While.__str__ = str_While
