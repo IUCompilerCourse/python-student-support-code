@@ -137,10 +137,7 @@ Return.__repr__ = repr_Return
 
 
 def str_Name(self):
-    if hasattr(self, 'has_type'):
-        return self.id + ':' + str(self.has_type)
-    else:
-        return self.id
+    return self.id
 
 
 Name.__str__ = str_Name
@@ -530,7 +527,8 @@ class ULt(cmpop):
 
 
 def str_Tuple(self):
-    return '(' + ', '.join([str(e) for e in self.elts]) + ',)'
+    comma = ',' if len(self.elts) == 1 else ''
+    return '(' + ', '.join([str(e) for e in self.elts]) + comma + ')'
 
 
 Tuple.__str__ = str_Tuple
@@ -692,7 +690,7 @@ class Cast(expr):
     __match_args__ = ("body", "source", "target")
 
     def __str__(self):
-        return '(' + str(self.body) + ' : ' + str(self.source) + ' => ' + str(self.target) + ')'
+        return 'cast(' + str(self.body) + ', ' + str(self.source) + ', ' + str(self.target) + ')'
 
 
 # A lambda expression whose parameters are annotated with types.
@@ -717,7 +715,9 @@ class Inst(expr):
     __match_args__ = ("generic", "type_args")
 
     def __str__(self):
-        return str(self.generic) + str(self.type_args)
+        return 'inst(' + str(self.generic) + ', {' \
+            + ', '.join([x + ': ' + str(t) for (x, t) in self.type_args.items()]) \
+            + '})'
 
 # An uninitialized value of a given type.
 # Needed for boxing local variables.
@@ -727,7 +727,7 @@ class Uninitialized(expr):
     __match_args__ = ("ty",)
 
     def __str__(self):
-        return 'uninit[' + str(self.ty) + ']'
+        return 'uninitialized(' + str(self.ty) + ')'
 
 
 @dataclass
@@ -819,13 +819,14 @@ class Begin(expr):
     body: list[stmt]
     result: expr
 
+    # begin:, then the body and the result, 4 spaces right of the statement
     def __str__(self):
         indent()
-        stmts = '\n'.join([str(s) for s in self.body])
-        stmts += '\n' if self.body else ''
-        end = indent_stmt() + 'produce ' + str(self.result) + '\n'
+        indent()
+        body = str_stmts(self.body + [Expr(self.result)])
         dedent()
-        return '{\n' + stmts + end + indent_stmt() + '}'
+        dedent()
+        return 'begin:\n' + body
 
 
 @dataclass
@@ -934,11 +935,7 @@ class Closure(expr):
     __match_args__ = ("arity", "args")
 
     def __str__(self):
-        if hasattr(self, 'has_type'):
-            typ = ':' + str(self.has_type)
-        else:
-            typ = ''
-        return 'closure{' + repr(self.arity) + '}(' + ', '.join([str(e) for e in self.args]) + ')' + typ
+        return 'closure{' + repr(self.arity) + '}(' + ', '.join([str(e) for e in self.args]) + ')'
 
 
 @dataclass
