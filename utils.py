@@ -819,14 +819,12 @@ class Begin(expr):
     body: list[stmt]
     result: expr
 
-    # begin:, then the body and the result, 4 spaces right of the statement
+    # (begin:, then the body and the result), one step right of the statement
     def __str__(self):
-        indent()
         indent()
         body = str_stmts(self.body + [Expr(self.result)])
         dedent()
-        dedent()
-        return 'begin:\n' + body
+        return '(begin:\n' + body + ')'
 
 
 @dataclass
