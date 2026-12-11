@@ -22,19 +22,7 @@ class TypeCheckLlambda(TypeCheckLfun):
       case _:
         raise Exception('erase_closure_type expected function type, not '
                         + str(fun_ty))
-
-  # A known call (optimize_known_calls) passes a closure, whose type
-  # leaves out its free variables, for the first parameter of the
-  # closure's function, whose type lists them.
-  # Example: tuple[Callable[[bottom,int], int]] and tuple[bottom,int]
-  def check_type_equal(self, t1, t2, e):
-    match (t1, t2):
-      case (TupleType([FunctionType()]), TupleType([Bottom(), *_])) \
-         | (TupleType([Bottom(), *_]), TupleType([FunctionType()])):
-        pass
-      case _:
-        super().check_type_equal(t1, t2, e)
-
+  
   def type_check_exp(self, e, env):
     match e:
       case Name(id):
