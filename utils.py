@@ -812,7 +812,7 @@ class Collect(stmt):
     __match_args__ = ("size",)
 
     def __str__(self):
-        return indent_stmt() + 'collect(' + str(self.size) + ')\n'
+        return indent_stmt() + 'collect(' + str(self.size) + ')'
 
 
 @dataclass
@@ -924,7 +924,7 @@ class TailCall(stmt):
     __match_args__ = ("func", "args")
 
     def __str__(self):
-        return indent_stmt() + 'tail ' + str(self.func) + '(' + ', '.join([str(e) for e in self.args]) + ')\n'
+        return indent_stmt() + 'tail ' + str(self.func) + '(' + ', '.join([str(e) for e in self.args]) + ')'
 
 
 # like a Tuple, but also stores the function's arity
