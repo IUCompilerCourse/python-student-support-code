@@ -33,12 +33,12 @@ class Compiler:
         pass                
 
     ############################################################################
-    # Allocate Registers
+    # Assign Homes
     ############################################################################
 
     # Give each variable a home, a location on the stack, and record it so
     # that select_instructions can use it.
-    def allocate_registers(self, p: Module) -> Module:
+    def assign_homes(self, p: Module) -> Module:
         # YOUR CODE HERE
         pass
 

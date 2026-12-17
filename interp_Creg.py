@@ -8,8 +8,8 @@ from utils import *
 #   %rax = f(%rdi)
 #   x = %rax
 #
-# and the output of allocate_registers, where each variable is renamed to
-# its home (%rcx, -16(%rbp), ...).
+# and the output of assign_homes or allocate_registers, where each variable
+# is renamed to its home (%rcx, -16(%rbp), ...).
 #
 # In C, a register's name is % followed by the register (%rdi on x86, %a0 on
 # RISC-V), so that it differs from every variable.
