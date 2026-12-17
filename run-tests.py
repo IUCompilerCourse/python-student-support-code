@@ -23,7 +23,7 @@ typecheck_dict = {
 interpLvar = interp_Lvar.InterpLvar().interp
 interp_dict = {
     'remove_complex_operands': interpLvar,
-    'allocate_registers': interpLvar,
+    'assign_homes': interpLvar,
     'select_instructions': interp_x86,
 }
 

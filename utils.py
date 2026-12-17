@@ -1358,11 +1358,13 @@ def test_pass(passname, interp_dict, program_root, ast,
 
 
 # The passes on C between explicate_control (or remove_complex_operands)
-# and select_instructions: remove_jumps, and lower_calls and
-# allocate_registers, which allocate registers; those of them that the
-# compiler has.
+# and select_instructions that the compiler has: remove_jumps, lower_calls,
+# and assign_homes or, from the Register Allocation chapter on,
+# allocate_registers, which replaces it.
 def passes_on_C(compiler):
-    return [p for p in ['remove_jumps', 'lower_calls', 'allocate_registers']
+    homes = 'allocate_registers' if hasattr(compiler, 'allocate_registers') \
+        else 'assign_homes'
+    return [p for p in ['remove_jumps', 'lower_calls', homes]
             if hasattr(compiler, p)]
 
 

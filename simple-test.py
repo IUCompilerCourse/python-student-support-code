@@ -108,10 +108,10 @@ if __name__ == "__main__":
       # Move up each pass once it is completed 
       
 
-      # Allocate Registers
-      program_ast = C.allocate_registers(program_ast)
+      # Assign Homes
+      program_ast = C.assign_homes(program_ast)
       interp_and_check(program_filename, program_ast,
-                       interp_Lvar, 'allocate registers')
+                       interp_Lvar, 'assign homes')
 
       # Select Instructions
       program_ast = C.select_instructions(program_ast)

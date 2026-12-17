@@ -89,16 +89,20 @@ interpreter that you give for `remove_jumps` in `typecheck_dict` and
 
 # Allocating registers on C
 
-A compiler allocates registers on C, before instruction selection, so that
-`select_instructions` knows the home of each variable and produces
-instructions that follow the rules of the architecture. The passes
+A compiler gives each variable its home on C, before instruction
+selection, so that `select_instructions` knows the home of each variable
+and produces instructions that follow the rules of the architecture. In
+the Variables chapter, the pass `assign_homes` renames each variable to a
+stack location. From the Register Allocation chapter on, the passes
 `lower_calls` (calls pass their arguments and results in registers, which
 appear in C as names such as `%rdi` or `%a0`) and `allocate_registers`
-(each variable is renamed to its home) come between `explicate_control`
-(or `remove_complex_operands`) and `select_instructions`. `interp_Creg`
-makes an interpreter for their output from the chapter's C interpreter:
-registers are shared by caller and callee, and a call destroys the
-caller-saved registers.
+(each variable is renamed to its home, a register or a stack location)
+take its place. These passes come between `explicate_control` (or
+`remove_complex_operands`) and `select_instructions`; the test harness
+runs `allocate_registers` if the compiler has it, and `assign_homes`
+otherwise. `interp_Creg` makes an interpreter for their output from the
+chapter's C interpreter: registers are shared by caller and callee, and a
+call destroys the caller-saved registers.
 
 ```
 from interp_Creg import interp_Creg
